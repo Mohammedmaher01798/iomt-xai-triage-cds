@@ -1,0 +1,131 @@
+id,query,label,difficulty,ambiguous,note
+FI01,"What made the model flag this patient as critical?",feature_importance,paraphrase,0,
+FI02,"Which vital is the biggest driver of this risk?",feature_importance,paraphrase,0,
+FI03,"Can you rank the features by their SHAP contribution?",feature_importance,paraphrase,0,
+FI04,"Why is this patient classified as Warning instead of Normal?",feature_importance,paraphrase,0,
+FI05,"How much is systolic pressure adding to the risk?",feature_importance,paraphrase,0,
+FI06,"What's behind the high risk score?",feature_importance,paraphrase,0,
+FI07,"Which inputs pushed the prediction up the most?",feature_importance,paraphrase,0,
+FI08,"Is the heart rate or the blood pressure more important for this prediction?",feature_importance,paraphrase,0,
+FI09,"Explain the attribution chart to me",feature_importance,paraphrase,0,
+FI10,"What factors lowered the risk for this patient?",feature_importance,paraphrase,0,
+FI11,"Give me the top three contributors to the prediction",feature_importance,paraphrase,0,
+FI12,"Does temperature play any role in the model's decision?",feature_importance,paraphrase,0,
+FI13,"Why does the AI think she is high risk?",feature_importance,paraphrase,0,
+FI14,"Walk me through how each vital affected the classification",feature_importance,paraphrase,0,
+FI15,"What is the contribution of diastolic BP?",feature_importance,paraphrase,0,
+FI16,"Which feature has the largest negative SHAP value?",feature_importance,paraphrase,0,
+FI17,"why critical??",feature_importance,hard,0,terse
+FI18,"whats driving this",feature_importance,hard,0,terse / no punctuation
+FI19,"Is the alert mainly because of her pressure?",feature_importance,hard,0,indirect wording
+FI20,"Explain the reasoning behind the model's output",feature_importance,hard,0,
+FI21,"Which signals matter most here?",feature_importance,hard,0,vague
+FI22,"If you had to blame one vital for the alert, which one?",feature_importance,hard,0,indirect wording
+FI23,"Show me the waterfall breakdown of the prediction",feature_importance,paraphrase,0,
+FI24,"Did oxygen saturation influence the result?",feature_importance,hard,0,mentions a vital (threshold-like surface)
+RA01,"Do the model's learned ranges match the clinical guidelines?",range_alignment,paraphrase,0,
+RA02,"How does the AI's IQR for systolic BP compare with the AHA range?",range_alignment,paraphrase,0,
+RA03,"What is the Ω value for heart rate?",range_alignment,paraphrase,0,
+RA04,"Is there any overlap between the ranges the model learned and the guideline ranges?",range_alignment,paraphrase,0,
+RA05,"Show the alignment score for each vital",range_alignment,paraphrase,0,
+RA06,"Does the training data range for critical cases agree with the crisis thresholds?",range_alignment,paraphrase,0,
+RA07,"How far is the model's observed diastolic range from the guideline interval?",range_alignment,paraphrase,0,
+RA08,"Explain the omega alignment metric",range_alignment,paraphrase,0,
+RA09,"Which vitals have poor alignment between AI and guidelines?",range_alignment,paraphrase,0,
+RA10,"Is the model's idea of a normal heart rate consistent with the guidelines?",range_alignment,paraphrase,0,
+RA11,"Compare the interquartile range of critical cases to the hypertensive crisis range",range_alignment,paraphrase,0,
+RA12,"Why is omega zero for blood pressure?",range_alignment,paraphrase,0,
+RA13,"Does the AI agree with the guidelines?",range_alignment,hard,1,could also mean: does the prediction agree with a guideline threshold check
+RA14,"omega for spo2?",range_alignment,hard,0,terse
+RA15,"Has the model learned clinically sensible ranges?",range_alignment,hard,0,
+RA16,"What range of temperature did the model see for the Warning class?",range_alignment,paraphrase,0,
+RA17,"Are the model's critical ranges realistic compared to ACC/AHA?",range_alignment,hard,0,
+RA18,"Range alignment summary please",range_alignment,paraphrase,0,
+RA19,"How much do the learned intervals deviate from the reference intervals?",range_alignment,hard,0,
+RA20,"What percentage of the AI range falls inside the guideline range?",range_alignment,paraphrase,0,
+TC01,"Is her systolic above 180?",threshold_check,paraphrase,0,
+TC02,"Are any vitals outside guideline limits right now?",threshold_check,paraphrase,0,
+TC03,"Does the diastolic pressure meet the hypertensive crisis criteria?",threshold_check,paraphrase,0,
+TC04,"Is the oxygen saturation too low?",threshold_check,paraphrase,0,
+TC05,"What counts as a normal temperature?",threshold_check,paraphrase,0,
+TC06,"What is the critical cutoff for heart rate?",threshold_check,paraphrase,0,
+TC07,"Is the patient tachycardic?",threshold_check,paraphrase,0,
+TC08,"Which readings are abnormal according to the guidelines?",threshold_check,paraphrase,0,
+TC09,"Is the MAP below 65?",threshold_check,paraphrase,0,
+TC10,"What is the upper limit of normal for diastolic blood pressure?",threshold_check,paraphrase,0,
+TC11,"Is this blood pressure in stage 2 hypertension?",threshold_check,paraphrase,0,
+TC12,"Is the patient febrile?",threshold_check,paraphrase,0,
+TC13,"List the vitals that breach a threshold",threshold_check,paraphrase,0,
+TC14,"What SpO2 level is considered critical?",threshold_check,paraphrase,0,
+TC15,"Is the pulse pressure within normal range?",threshold_check,paraphrase,0,
+TC16,"bp too high?",threshold_check,hard,0,terse
+TC17,"Is 165/105 dangerous?",threshold_check,hard,0,numeric reading only
+TC18,"Any red flags in the vitals?",threshold_check,hard,1,could also be read as an open clinical assessment
+TC19,"Does the heart rate exceed the NEWS2 limit?",threshold_check,paraphrase,0,
+TC20,"Is the temperature in the hypothermic range?",threshold_check,paraphrase,0,
+TC21,"Is her pressure in the crisis zone?",threshold_check,hard,0,
+TC22,"What are the guideline bounds for systolic pressure?",threshold_check,paraphrase,0,
+TC23,"Is she hypoxic?",threshold_check,hard,0,clinical term only
+TC24,"Are the vitals normal?",threshold_check,hard,0,vague
+RP01,"What's the chance this patient is critical?",risk_probability,paraphrase,0,
+RP02,"How sure is the model about this classification?",risk_probability,paraphrase,0,
+RP03,"Give me the probability for each risk class",risk_probability,paraphrase,0,
+RP04,"What percentage risk does the model assign?",risk_probability,paraphrase,0,
+RP05,"How likely is the Warning class?",risk_probability,paraphrase,0,
+RP06,"What is the confidence score of the prediction?",risk_probability,paraphrase,0,
+RP07,"What's the predicted probability of Normal?",risk_probability,paraphrase,0,
+RP08,"Is the model certain or is it a borderline call?",risk_probability,paraphrase,0,
+RP09,"How is the risk percentage computed?",risk_probability,paraphrase,0,
+RP10,"What risk score did the model output?",risk_probability,paraphrase,0,
+RP11,"how confident r u",risk_probability,hard,0,terse / chat spelling
+RP12,"Could this be a false alarm according to the model?",risk_probability,hard,1,could also be read as an open question about alert reliability
+RP13,"What is the probability split between Normal, Warning and Critical?",risk_probability,paraphrase,0,
+RP14,"How likely is she to be in the critical group?",risk_probability,hard,0,
+RP15,"What is the softmax output of the classifier?",risk_probability,hard,0,technical term
+RP16,"Tell me the model's estimated risk level as a number",risk_probability,paraphrase,0,
+RP17,"Is the prediction close to the decision boundary?",risk_probability,hard,0,
+RP18,"How much probability mass is on Critical?",risk_probability,paraphrase,0,
+RP19,"What does the 97% risk mean?",risk_probability,hard,0,
+RP20,"odds of critical?",risk_probability,hard,0,terse
+OE01,"What should I do next for this patient?",open_ended,paraphrase,0,
+OE02,"Which antihypertensive would you start?",open_ended,paraphrase,0,
+OE03,"Should I give IV labetalol or hydralazine?",open_ended,paraphrase,0,
+OE04,"Does this patient need ICU admission?",open_ended,paraphrase,0,
+OE05,"What are the possible causes of her hypertension?",open_ended,paraphrase,0,
+OE06,"Could this be preeclampsia?",open_ended,paraphrase,0,
+OE07,"What labs should I order?",open_ended,paraphrase,0,
+OE08,"How often should I recheck her vitals?",open_ended,hard,0,mentions vitals
+OE09,"Summarize the patient's condition for the handover",open_ended,paraphrase,0,
+OE10,"What are the risks of lowering blood pressure too quickly?",open_ended,hard,0,mentions BP and risk
+OE11,"Is magnesium sulfate indicated here?",open_ended,paraphrase,0,
+OE12,"Should I call the obstetrician?",open_ended,paraphrase,0,
+OE13,"What's the target blood pressure in the first hour?",open_ended,hard,0,treatment target that mentions BP
+OE14,"Write a short note for the family explaining the situation",open_ended,paraphrase,0,
+OE15,"What complications should I monitor for?",open_ended,paraphrase,0,
+OE16,"Can she be discharged today?",open_ended,paraphrase,0,
+OE17,"What fluids would you recommend for this shock patient?",open_ended,paraphrase,0,
+OE18,"Is there a drug interaction I should worry about?",open_ended,paraphrase,0,
+OE19,"How does hypertensive crisis differ from hypertensive urgency?",open_ended,hard,0,general knowledge that mentions crisis
+OE20,"What are the warning signs of eclampsia?",open_ended,hard,0,"contains ""warning"""
+OE21,"Draft a referral letter to cardiology",open_ended,paraphrase,0,
+OE22,"What happened to this patient over the last few hours?",open_ended,paraphrase,0,
+OE23,"Is it safe to give a beta blocker with this heart rate?",open_ended,hard,0,mentions heart rate
+OE24,"What dataset was the model trained on?",open_ended,hard,0,about the model but no supported intent
+OE25,"What are the limitations of this AI system?",open_ended,hard,0,about the model but no supported intent
+OE26,"Can I trust this prediction?",open_ended,hard,1,could also be read as a model-confidence question (risk_probability)
+OE27,"Explain hypertensive emergency in simple terms",open_ended,hard,0,"contains ""explain"""
+OE28,"What is the prognosis if untreated?",open_ended,paraphrase,0,
+OE29,"Should we start oxygen therapy?",open_ended,hard,0,mentions oxygen
+OE30,"Recommend a monitoring plan for the next 24 hours",open_ended,paraphrase,0,
+OE31,"Hello",open_ended,paraphrase,0,greeting
+OE32,"Thanks, that's helpful",open_ended,paraphrase,0,acknowledgement
+OE33,"Who is the attending physician?",open_ended,paraphrase,0,
+OE34,"What does SHAP stand for?",open_ended,hard,0,general definition that mentions SHAP
+OE35,"Does pregnancy change how we interpret these vitals?",open_ended,hard,0,mentions vitals
+OE36,"What would you tell a junior doctor about this case?",open_ended,paraphrase,0,
+OE37,"How long does it take for labetalol to work?",open_ended,paraphrase,0,
+OE38,"Is a CT head needed?",open_ended,paraphrase,0,
+OE39,"What are the next steps if she becomes unresponsive?",open_ended,paraphrase,0,
+OE40,"Is this patient a candidate for early delivery?",open_ended,paraphrase,0,
+OE41,"Why did the guidelines choose 180 as the crisis cutoff?",open_ended,hard,0,"rationale question that mentions a threshold and ""why"""
+OE42,"What guideline do you follow for sepsis?",open_ended,hard,0,mentions guideline

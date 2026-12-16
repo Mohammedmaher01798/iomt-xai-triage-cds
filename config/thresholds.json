@@ -1,0 +1,56 @@
+{
+  "_comment": "SINGLE SOURCE OF TRUTH for clinical thresholds (Table 2 of the paper). Read by medtriage-backend/thresholds.py and by the React app. Do not duplicate these numbers anywhere else.",
+  "version": "paper-table-2",
+  "vitals": {
+    "SBP": {
+      "label": "Systolic BP", "unit": "mmHg",
+      "normal": {"min": 91, "max": 139},
+      "critical_low": {"value": 90, "inclusive": true},
+      "critical_high": {"value": 180, "inclusive": true}
+    },
+    "DBP": {
+      "label": "Diastolic BP", "unit": "mmHg",
+      "normal": {"min": 61, "max": 89},
+      "critical_low": {"value": 60, "inclusive": true},
+      "critical_high": {"value": 120, "inclusive": true}
+    },
+    "MAP": {
+      "label": "Mean Arterial Pressure", "unit": "mmHg",
+      "normal": {"min": 70, "max": 110},
+      "critical_low": {"value": 65, "inclusive": false},
+      "critical_high": {"value": 135, "inclusive": true}
+    },
+    "PP": {
+      "label": "Pulse Pressure", "unit": "mmHg",
+      "normal": {"min": 30, "max": 60},
+      "critical_low": {"value": 20, "inclusive": false},
+      "critical_high": {"value": 80, "inclusive": true}
+    },
+    "HR": {
+      "label": "Heart Rate", "unit": "bpm",
+      "normal": {"min": 60, "max": 100},
+      "critical_low": {"value": 50, "inclusive": false},
+      "critical_high": {"value": 120, "inclusive": false}
+    },
+    "SpO2": {
+      "label": "SpO2", "unit": "%",
+      "normal": {"min": 94, "max": null},
+      "critical_low": {"value": 90, "inclusive": false},
+      "critical_high": null
+    },
+    "Temperature": {
+      "label": "Body Temp", "unit": "°C",
+      "normal": {"min": 36.1, "max": 37.9},
+      "critical_low": {"value": 35.0, "inclusive": true},
+      "critical_high": {"value": 39.1, "inclusive": true}
+    }
+  },
+  "classification_rule": "Critical if beyond a critical bound; else Normal if inside the normal range; else Warning (everything between the normal range and a critical bound).",
+  "physiological_limits": {
+    "_comment": "Plausibility limits used ONLY to drop impossible sensor/data-entry values from the training data (e.g. HR = 7 bpm in the UCI file).",
+    "SBP": {"min": 50, "max": 300},
+    "DBP": {"min": 30, "max": 200},
+    "HR": {"min": 30, "max": 220},
+    "Temperature": {"min": 30, "max": 43}
+  }
+}

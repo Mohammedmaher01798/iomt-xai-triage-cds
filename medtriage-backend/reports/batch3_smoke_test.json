@@ -1,0 +1,110 @@
+{
+  "run_at": "2026-12-16T17:40:43.438571+00:00",
+  "checks": {
+    "live_model_equals_frozen_predictor": {
+      "pass": true,
+      "max_prob_diff": 0.0,
+      "n_inputs": 20,
+      "model": "XGBClassifier (200 trees, max_depth=5, lr=0.05; frozen Batch 2 predictor) trained on UCI Maternal Health Risk",
+      "n_estimators": 200
+    },
+    "predict_treeshap": {
+      "pass": true,
+      "label": "Critical",
+      "probs": {
+        "Normal": 0.0023,
+        "Warning": 0.0275,
+        "Critical": 0.9701
+      },
+      "fx": 3.1836,
+      "additivity_error": 0.0,
+      "top_feature": "SBP",
+      "http_ms": 17.6
+    },
+    "evidence_store_consistent": {
+      "pass": true,
+      "sources": 8,
+      "vitals": [
+        "SBP",
+        "DBP",
+        "MAP",
+        "PP",
+        "HR",
+        "SpO2",
+        "Temperature"
+      ]
+    },
+    "evaluation_endpoint_matches_results": {
+      "pass": true,
+      "test_accuracy": 0.6038,
+      "configC_median_ms": 3112.0821,
+      "files": {
+        "tier1_metrics.json": "2026-12-16T16:56:36.707267+00:00",
+        "faithfulness.json": "2026-12-16T16:53:17.540598+00:00",
+        "tier2_latency.json": "2026-12-16T17:16:29.525582+00:00"
+      }
+    },
+    "router_paths": {
+      "pass": true,
+      "model": "sentence-transformers/all-MiniLM-L6-v2",
+      "threshold": 0.55,
+      "routes": {
+        "Which features drive this prediction?": [
+          "feature_importance",
+          1.0,
+          22.9
+        ],
+        "Is the heart rate critical?": [
+          "threshold_check",
+          1.0,
+          17.95
+        ],
+        "How well do the AI-observed ranges align with the guidelines?": [
+          "range_alignment",
+          1.0,
+          37.47
+        ],
+        "Should I start IV fluids before the lactate comes back?": [
+          "open_ended",
+          0.1673,
+          17.02
+        ]
+      }
+    },
+    "dashboard_not_blocked_by_llm": {
+      "pass": true,
+      "patients": 4,
+      "http_ms": 216.9
+    },
+    "chat_deterministic": {
+      "pass": true,
+      "author": "✨ Grounded Assistant (deterministic handler) • feature_importance (sim 1.00)",
+      "http_ms": 88.3
+    },
+    "chat_open_ended_llm_or_graceful_fallback": {
+      "pass": true,
+      "path": "llm",
+      "author": "✨ LLM (gemini-3.5-flash-lite) • open-ended (sim 0.38) • Grounded on XGBoost + TreeSHAP & verified evidence store",
+      "removed_citations": [],
+      "http_ms": 7015.9,
+      "answer_preview": "Based on the patient data and guidelines, your immediate priorities for the next hour are:\n\n* **Bedside Clinical Verification:** Screen the patient for acute ta"
+    },
+    "llm_prompts_pii_free": {
+      "pass": true,
+      "patients": 4,
+      "leaks": {},
+      "example_patient_field": "anon-f91985a900"
+    },
+    "llm_503_graceful_fallback": {
+      "pass": true,
+      "chat_path": "✨ Grounded Assistant (deterministic handler) • LLM unavailable → deterministic fallback (sim 0.38)",
+      "chat_ms": 41.1,
+      "build_patient_ms": 1959.3,
+      "prediction": "Critical",
+      "summary_source": "template",
+      "note": "LLM unavailable (HTTP 503: simulated overload); template summary shown"
+    }
+  },
+  "passed": 10,
+  "total": 10
+}

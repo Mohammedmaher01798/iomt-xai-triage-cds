@@ -1,0 +1,1013 @@
+{
+  "task": "Tier 1 model-level evaluation (Task 3)",
+  "dataset": {
+    "name": "UCI Maternal Health Risk (id 863)",
+    "clean_rows": 451,
+    "distinct_input_tuples": 159,
+    "rows_with_conflicting_labels": 275,
+    "split_sizes": {
+      "train": 345,
+      "validation": 53,
+      "test": 53
+    },
+    "test_class_counts": {
+      "Normal": 21,
+      "Warning": 13,
+      "Critical": 19
+    },
+    "seed": 42
+  },
+  "protocol": {
+    "cv": "5-fold StratifiedGroupKFold on train+validation (groups = identical input tuples)",
+    "selection_rule": "max mean CV Critical recall among models with OOF Critical ECE <= 0.1",
+    "final_fit": "train split only",
+    "test_evaluation": "held-out test split, 95% percentile bootstrap CI, B=2000, record-level resampling",
+    "safety_net_override": "none (pure ML output)",
+    "hyperparameters": {
+      "XGBoost": {
+        "colsample_bytree": 0.9,
+        "learning_rate": 0.05,
+        "max_depth": 5,
+        "n_estimators": 200,
+        "subsample": 0.9
+      },
+      "LightGBM": {
+        "colsample_bytree": 0.9,
+        "learning_rate": 0.05,
+        "max_depth": 5,
+        "n_estimators": 200,
+        "num_leaves": 15,
+        "subsample": 0.9
+      },
+      "RandomForest": {
+        "max_depth": null,
+        "min_samples_leaf": 2,
+        "n_estimators": 300
+      }
+    }
+  },
+  "cross_validation": {
+    "XGBoost": {
+      "folds": [
+        {
+          "fold": 1,
+          "n": 79,
+          "critical_recall": 0.5789473684210527,
+          "macro_f1": 0.5517449408171058,
+          "accuracy": 0.6708860759493671
+        },
+        {
+          "fold": 2,
+          "n": 79,
+          "critical_recall": 0.4444444444444444,
+          "macro_f1": 0.45597918989223335,
+          "accuracy": 0.4810126582278481
+        },
+        {
+          "fold": 3,
+          "n": 80,
+          "critical_recall": 0.6111111111111112,
+          "macro_f1": 0.5069204501828616,
+          "accuracy": 0.6375
+        },
+        {
+          "fold": 4,
+          "n": 80,
+          "critical_recall": 0.5,
+          "macro_f1": 0.4879641080210521,
+          "accuracy": 0.6375
+        },
+        {
+          "fold": 5,
+          "n": 80,
+          "critical_recall": 0.4,
+          "macro_f1": 0.4159311562224184,
+          "accuracy": 0.55
+        }
+      ],
+      "critical_recall_mean": 0.5069,
+      "critical_recall_sd": 0.0886,
+      "macro_f1_mean": 0.4837,
+      "accuracy_mean": 0.5954,
+      "oof_critical_ece": 0.0655,
+      "oof_critical_brier": 0.1326,
+      "oof_multiclass_logloss": 0.9313
+    },
+    "LightGBM": {
+      "folds": [
+        {
+          "fold": 1,
+          "n": 79,
+          "critical_recall": 0.7368421052631579,
+          "macro_f1": 0.5672432600903848,
+          "accuracy": 0.6708860759493671
+        },
+        {
+          "fold": 2,
+          "n": 79,
+          "critical_recall": 0.5,
+          "macro_f1": 0.484984984984985,
+          "accuracy": 0.5063291139240507
+        },
+        {
+          "fold": 3,
+          "n": 80,
+          "critical_recall": 0.6111111111111112,
+          "macro_f1": 0.45894388957741006,
+          "accuracy": 0.5625
+        },
+        {
+          "fold": 4,
+          "n": 80,
+          "critical_recall": 0.5,
+          "macro_f1": 0.4879928315412187,
+          "accuracy": 0.65
+        },
+        {
+          "fold": 5,
+          "n": 80,
+          "critical_recall": 0.4,
+          "macro_f1": 0.4252136752136752,
+          "accuracy": 0.5625
+        }
+      ],
+      "critical_recall_mean": 0.5496,
+      "critical_recall_sd": 0.1286,
+      "macro_f1_mean": 0.4849,
+      "accuracy_mean": 0.5904,
+      "oof_critical_ece": 0.0766,
+      "oof_critical_brier": 0.1262,
+      "oof_multiclass_logloss": 1.0065
+    },
+    "RandomForest": {
+      "folds": [
+        {
+          "fold": 1,
+          "n": 79,
+          "critical_recall": 0.631578947368421,
+          "macro_f1": 0.4775262138515995,
+          "accuracy": 0.620253164556962
+        },
+        {
+          "fold": 2,
+          "n": 79,
+          "critical_recall": 0.3333333333333333,
+          "macro_f1": 0.40909240924092405,
+          "accuracy": 0.5822784810126582
+        },
+        {
+          "fold": 3,
+          "n": 80,
+          "critical_recall": 0.6111111111111112,
+          "macro_f1": 0.4872329299267892,
+          "accuracy": 0.65
+        },
+        {
+          "fold": 4,
+          "n": 80,
+          "critical_recall": 0.6111111111111112,
+          "macro_f1": 0.5526169137866455,
+          "accuracy": 0.675
+        },
+        {
+          "fold": 5,
+          "n": 80,
+          "critical_recall": 0.65,
+          "macro_f1": 0.5351994390895993,
+          "accuracy": 0.65
+        }
+      ],
+      "critical_recall_mean": 0.5674,
+      "critical_recall_sd": 0.1319,
+      "macro_f1_mean": 0.4923,
+      "accuracy_mean": 0.6355,
+      "oof_critical_ece": 0.0442,
+      "oof_critical_brier": 0.1179,
+      "oof_multiclass_logloss": 0.8385
+    }
+  },
+  "selected_model": {
+    "name": "XGBoost",
+    "primary_rule_winner": "RandomForest",
+    "eligible_after_calibration_gate": [
+      "XGBoost",
+      "LightGBM",
+      "RandomForest"
+    ],
+    "frozen_path": "frozen_predictor.joblib",
+    "also_served_by_live_app": "patient_risk_model.joblib (same fitted model object)"
+  },
+  "selection_decision": {
+    "final_predictor": "XGBoost",
+    "primary_rule_winner": "RandomForest",
+    "criteria": {
+      "1_cv_margin": {
+        "cv_critical_recall_mean": {
+          "XGBoost": 0.5069,
+          "LightGBM": 0.5496,
+          "RandomForest": 0.5674
+        },
+        "margin_primary_minus_final": 0.0605,
+        "primary_winner_fold_sd": 0.1319,
+        "margin_within_one_sd": true
+      },
+      "2_test_parity": {
+        "critical_recall": {
+          "XGBoost": 0.6316,
+          "LightGBM": 0.6316,
+          "RandomForest": 0.6316
+        },
+        "critical_recall_ci95": {
+          "XGBoost": [
+            0.4,
+            0.8462
+          ],
+          "LightGBM": [
+            0.4,
+            0.8462
+          ],
+          "RandomForest": [
+            0.4,
+            0.8462
+          ]
+        },
+        "all_ci95_overlap": true,
+        "FN_critical": {
+          "XGBoost": "7/19",
+          "LightGBM": "7/19",
+          "RandomForest": "7/19"
+        },
+        "macro_auroc": {
+          "XGBoost": 0.7703,
+          "LightGBM": 0.7706,
+          "RandomForest": 0.7786
+        }
+      },
+      "3_calibration": {
+        "oof_critical_ece": {
+          "XGBoost": 0.0655,
+          "LightGBM": 0.0766,
+          "RandomForest": 0.0442
+        },
+        "threshold": 0.1,
+        "all_pass": true
+      },
+      "4_local_faithfulness": {
+        "sigma": 0.05,
+        "N": 200,
+        "split": "validation",
+        "by_model": {
+          "XGBoost": {
+            "TreeSHAP_mean_faith": 0.116018,
+            "TreeSHAP_ci95": [
+              0.075297,
+              0.161263
+            ],
+            "Random_mean_faith": 0.052076,
+            "TreeSHAP_minus_Random": {
+              "mean_diff": 0.063942,
+              "ci95": [
+                0.032966,
+                0.102534
+              ],
+              "wilcoxon_p": 1.5282584621593232e-05
+            },
+            "TreeSHAP_minus_KernelSHAP": {
+              "mean_diff": -0.000261,
+              "ci95": [
+                -0.004028,
+                0.00301
+              ],
+              "wilcoxon_p": 0.5650007222548514
+            },
+            "TreeSHAP_minus_LIME": {
+              "mean_diff": 0.003999,
+              "ci95": [
+                -0.006668,
+                0.01529
+              ],
+              "wilcoxon_p": 0.13929568073240037
+            },
+            "TreeSHAP_significantly_above_random": true,
+            "explainer_ms_per_record": {
+              "TreeSHAP": 2.946,
+              "KernelSHAP": 21.144,
+              "LIME": 127.07
+            }
+          },
+          "RandomForest": {
+            "TreeSHAP_mean_faith": 0.005581,
+            "TreeSHAP_ci95": [
+              0.002545,
+              0.009801
+            ],
+            "Random_mean_faith": 0.004681,
+            "TreeSHAP_minus_Random": {
+              "mean_diff": 0.0009,
+              "ci95": [
+                -0.003109,
+                0.006151
+              ],
+              "wilcoxon_p": 0.961164280761373
+            },
+            "TreeSHAP_minus_KernelSHAP": {
+              "mean_diff": -0.002369,
+              "ci95": [
+                -0.005335,
+                0.00015
+              ],
+              "wilcoxon_p": 0.11478006052075948
+            },
+            "TreeSHAP_minus_LIME": {
+              "mean_diff": -0.006936,
+              "ci95": [
+                -0.01522,
+                -0.000766
+              ],
+              "wilcoxon_p": 0.5556284118725225
+            },
+            "TreeSHAP_significantly_above_random": false,
+            "explainer_ms_per_record": {
+              "TreeSHAP": 4.296,
+              "KernelSHAP": 108.412,
+              "LIME": 324.327
+            }
+          }
+        }
+      }
+    },
+    "rationale": "All models pass the calibration gate and are statistically indistinguishable on the held-out test split (overlapping 95% CIs for Critical recall, identical FN_critical); the CV Critical-recall margin of RandomForest over XGBoost (+0.060) is within one fold SD (0.132). Because this work evaluates an XAI-driven triage system, local explanation faithfulness is the decisive secondary criterion: TreeSHAP on XGBoost is significantly more faithful than a random ranking, whereas the RandomForest's local perturbation sensitivity is near-random at sigma=0.05, and TreeSHAP matches KernelSHAP/LIME at an order of magnitude lower latency. XGBoost is therefore frozen as the single shared predictor for Config A, B and C and served by the live app.",
+    "decided_by": "study team, 2026-12-16 (documented, not automated)"
+  },
+  "test": {
+    "XGBoost": {
+      "metrics": {
+        "Normal.precision": {
+          "value": 0.6667,
+          "ci95": [
+            0.4665,
+            0.85
+          ]
+        },
+        "Normal.recall": {
+          "value": 0.7619,
+          "ci95": [
+            0.55,
+            0.9444
+          ]
+        },
+        "Normal.f1": {
+          "value": 0.7111,
+          "ci95": [
+            0.5384,
+            0.8462
+          ]
+        },
+        "Normal.auroc": {
+          "value": 0.8214,
+          "ci95": [
+            0.7031,
+            0.9152
+          ]
+        },
+        "Normal.auprc": {
+          "value": 0.7343,
+          "ci95": [
+            0.5571,
+            0.8815
+          ]
+        },
+        "Warning.precision": {
+          "value": 0.4,
+          "ci95": [
+            0.0769,
+            0.7273
+          ]
+        },
+        "Warning.recall": {
+          "value": 0.3077,
+          "ci95": [
+            0.0625,
+            0.5833
+          ]
+        },
+        "Warning.f1": {
+          "value": 0.3478,
+          "ci95": [
+            0.0833,
+            0.5833
+          ]
+        },
+        "Warning.auroc": {
+          "value": 0.6529,
+          "ci95": [
+            0.4923,
+            0.7967
+          ]
+        },
+        "Warning.auprc": {
+          "value": 0.3774,
+          "ci95": [
+            0.1963,
+            0.607
+          ]
+        },
+        "Critical.precision": {
+          "value": 0.6316,
+          "ci95": [
+            0.4,
+            0.85
+          ]
+        },
+        "Critical.recall": {
+          "value": 0.6316,
+          "ci95": [
+            0.4,
+            0.8462
+          ]
+        },
+        "Critical.f1": {
+          "value": 0.6316,
+          "ci95": [
+            0.4285,
+            0.7895
+          ]
+        },
+        "Critical.auroc": {
+          "value": 0.8367,
+          "ci95": [
+            0.7091,
+            0.9367
+          ]
+        },
+        "Critical.auprc": {
+          "value": 0.795,
+          "ci95": [
+            0.6264,
+            0.915
+          ]
+        },
+        "macro.precision": {
+          "value": 0.5661,
+          "ci95": [
+            0.4192,
+            0.71
+          ]
+        },
+        "macro.recall": {
+          "value": 0.5671,
+          "ci95": [
+            0.4374,
+            0.6961
+          ]
+        },
+        "macro.f1": {
+          "value": 0.5635,
+          "ci95": [
+            0.4199,
+            0.6893
+          ]
+        },
+        "weighted.precision": {
+          "value": 0.5887,
+          "ci95": [
+            0.4577,
+            0.7403
+          ]
+        },
+        "weighted.recall": {
+          "value": 0.6038,
+          "ci95": [
+            0.4717,
+            0.7358
+          ]
+        },
+        "weighted.f1": {
+          "value": 0.5935,
+          "ci95": [
+            0.4549,
+            0.7268
+          ]
+        },
+        "macro.auroc": {
+          "value": 0.7703,
+          "ci95": [
+            0.6688,
+            0.8583
+          ]
+        },
+        "macro.auprc": {
+          "value": 0.6356,
+          "ci95": [
+            0.5383,
+            0.7512
+          ]
+        },
+        "weighted.auroc": {
+          "value": 0.7856,
+          "ci95": [
+            0.6804,
+            0.8747
+          ]
+        },
+        "weighted.auprc": {
+          "value": 0.6685,
+          "ci95": [
+            0.5694,
+            0.7927
+          ]
+        },
+        "accuracy": {
+          "value": 0.6038,
+          "ci95": [
+            0.4717,
+            0.7358
+          ]
+        },
+        "_valid_bootstrap_resamples": 2000
+      },
+      "missed_critical": {
+        "n_critical_in_test": 19,
+        "FN_critical": 7,
+        "FN_critical_rate": 0.3684,
+        "missed_as_Warning": 4,
+        "missed_as_Normal": 3
+      },
+      "confusion_matrix": {
+        "labels": [
+          "Normal",
+          "Warning",
+          "Critical"
+        ],
+        "rows_true_cols_pred": [
+          [
+            16,
+            2,
+            3
+          ],
+          [
+            5,
+            4,
+            4
+          ],
+          [
+            3,
+            4,
+            12
+          ]
+        ]
+      },
+      "test_critical_ece": 0.1785
+    },
+    "LightGBM": {
+      "metrics": {
+        "Normal.precision": {
+          "value": 0.6522,
+          "ci95": [
+            0.45,
+            0.84
+          ]
+        },
+        "Normal.recall": {
+          "value": 0.7143,
+          "ci95": [
+            0.5,
+            0.9001
+          ]
+        },
+        "Normal.f1": {
+          "value": 0.6818,
+          "ci95": [
+            0.5,
+            0.8235
+          ]
+        },
+        "Normal.auroc": {
+          "value": 0.8527,
+          "ci95": [
+            0.7422,
+            0.9392
+          ]
+        },
+        "Normal.auprc": {
+          "value": 0.7832,
+          "ci95": [
+            0.6074,
+            0.9115
+          ]
+        },
+        "Warning.precision": {
+          "value": 0.3636,
+          "ci95": [
+            0.0768,
+            0.6667
+          ]
+        },
+        "Warning.recall": {
+          "value": 0.3077,
+          "ci95": [
+            0.0625,
+            0.5833
+          ]
+        },
+        "Warning.f1": {
+          "value": 0.3333,
+          "ci95": [
+            0.0799,
+            0.5582
+          ]
+        },
+        "Warning.auroc": {
+          "value": 0.6394,
+          "ci95": [
+            0.4651,
+            0.8031
+          ]
+        },
+        "Warning.auprc": {
+          "value": 0.3783,
+          "ci95": [
+            0.1939,
+            0.6089
+          ]
+        },
+        "Critical.precision": {
+          "value": 0.6316,
+          "ci95": [
+            0.4,
+            0.85
+          ]
+        },
+        "Critical.recall": {
+          "value": 0.6316,
+          "ci95": [
+            0.4,
+            0.8462
+          ]
+        },
+        "Critical.f1": {
+          "value": 0.6316,
+          "ci95": [
+            0.4285,
+            0.7895
+          ]
+        },
+        "Critical.auroc": {
+          "value": 0.8197,
+          "ci95": [
+            0.6894,
+            0.9272
+          ]
+        },
+        "Critical.auprc": {
+          "value": 0.7561,
+          "ci95": [
+            0.5738,
+            0.901
+          ]
+        },
+        "macro.precision": {
+          "value": 0.5491,
+          "ci95": [
+            0.4067,
+            0.6876
+          ]
+        },
+        "macro.recall": {
+          "value": 0.5512,
+          "ci95": [
+            0.4171,
+            0.6811
+          ]
+        },
+        "macro.f1": {
+          "value": 0.5489,
+          "ci95": [
+            0.4086,
+            0.6751
+          ]
+        },
+        "weighted.precision": {
+          "value": 0.574,
+          "ci95": [
+            0.4419,
+            0.7237
+          ]
+        },
+        "weighted.recall": {
+          "value": 0.5849,
+          "ci95": [
+            0.4528,
+            0.717
+          ]
+        },
+        "weighted.f1": {
+          "value": 0.5783,
+          "ci95": [
+            0.4383,
+            0.7052
+          ]
+        },
+        "macro.auroc": {
+          "value": 0.7706,
+          "ci95": [
+            0.6676,
+            0.8586
+          ]
+        },
+        "macro.auprc": {
+          "value": 0.6392,
+          "ci95": [
+            0.5426,
+            0.7546
+          ]
+        },
+        "weighted.auroc": {
+          "value": 0.7885,
+          "ci95": [
+            0.6839,
+            0.876
+          ]
+        },
+        "weighted.auprc": {
+          "value": 0.6742,
+          "ci95": [
+            0.5729,
+            0.8014
+          ]
+        },
+        "accuracy": {
+          "value": 0.5849,
+          "ci95": [
+            0.4528,
+            0.717
+          ]
+        },
+        "_valid_bootstrap_resamples": 2000
+      },
+      "missed_critical": {
+        "n_critical_in_test": 19,
+        "FN_critical": 7,
+        "FN_critical_rate": 0.3684,
+        "missed_as_Warning": 4,
+        "missed_as_Normal": 3
+      },
+      "confusion_matrix": {
+        "labels": [
+          "Normal",
+          "Warning",
+          "Critical"
+        ],
+        "rows_true_cols_pred": [
+          [
+            15,
+            3,
+            3
+          ],
+          [
+            5,
+            4,
+            4
+          ],
+          [
+            3,
+            4,
+            12
+          ]
+        ]
+      },
+      "test_critical_ece": 0.1942
+    },
+    "RandomForest": {
+      "metrics": {
+        "Normal.precision": {
+          "value": 0.64,
+          "ci95": [
+            0.4444,
+            0.8261
+          ]
+        },
+        "Normal.recall": {
+          "value": 0.7619,
+          "ci95": [
+            0.55,
+            0.9444
+          ]
+        },
+        "Normal.f1": {
+          "value": 0.6957,
+          "ci95": [
+            0.5161,
+            0.8333
+          ]
+        },
+        "Normal.auroc": {
+          "value": 0.8274,
+          "ci95": [
+            0.71,
+            0.9223
+          ]
+        },
+        "Normal.auprc": {
+          "value": 0.7457,
+          "ci95": [
+            0.5678,
+            0.8901
+          ]
+        },
+        "Warning.precision": {
+          "value": 0.3333,
+          "ci95": [
+            0.0,
+            0.6667
+          ]
+        },
+        "Warning.recall": {
+          "value": 0.2308,
+          "ci95": [
+            0.0,
+            0.5
+          ]
+        },
+        "Warning.f1": {
+          "value": 0.2727,
+          "ci95": [
+            0.0,
+            0.5
+          ]
+        },
+        "Warning.auroc": {
+          "value": 0.6625,
+          "ci95": [
+            0.5061,
+            0.8028
+          ]
+        },
+        "Warning.auprc": {
+          "value": 0.3798,
+          "ci95": [
+            0.1984,
+            0.6073
+          ]
+        },
+        "Critical.precision": {
+          "value": 0.6316,
+          "ci95": [
+            0.4,
+            0.85
+          ]
+        },
+        "Critical.recall": {
+          "value": 0.6316,
+          "ci95": [
+            0.4,
+            0.8462
+          ]
+        },
+        "Critical.f1": {
+          "value": 0.6316,
+          "ci95": [
+            0.4285,
+            0.7895
+          ]
+        },
+        "Critical.auroc": {
+          "value": 0.846,
+          "ci95": [
+            0.723,
+            0.9409
+          ]
+        },
+        "Critical.auprc": {
+          "value": 0.8006,
+          "ci95": [
+            0.6318,
+            0.9213
+          ]
+        },
+        "macro.precision": {
+          "value": 0.535,
+          "ci95": [
+            0.3858,
+            0.6772
+          ]
+        },
+        "macro.recall": {
+          "value": 0.5414,
+          "ci95": [
+            0.4167,
+            0.6668
+          ]
+        },
+        "macro.f1": {
+          "value": 0.5333,
+          "ci95": [
+            0.3958,
+            0.6606
+          ]
+        },
+        "weighted.precision": {
+          "value": 0.5618,
+          "ci95": [
+            0.4217,
+            0.7175
+          ]
+        },
+        "weighted.recall": {
+          "value": 0.5849,
+          "ci95": [
+            0.4528,
+            0.717
+          ]
+        },
+        "weighted.f1": {
+          "value": 0.5689,
+          "ci95": [
+            0.4199,
+            0.7024
+          ]
+        },
+        "macro.auroc": {
+          "value": 0.7786,
+          "ci95": [
+            0.6817,
+            0.8628
+          ]
+        },
+        "macro.auprc": {
+          "value": 0.642,
+          "ci95": [
+            0.5472,
+            0.7546
+          ]
+        },
+        "weighted.auroc": {
+          "value": 0.7936,
+          "ci95": [
+            0.6919,
+            0.8796
+          ]
+        },
+        "weighted.auprc": {
+          "value": 0.6756,
+          "ci95": [
+            0.5762,
+            0.7983
+          ]
+        },
+        "accuracy": {
+          "value": 0.5849,
+          "ci95": [
+            0.4528,
+            0.717
+          ]
+        },
+        "_valid_bootstrap_resamples": 2000
+      },
+      "missed_critical": {
+        "n_critical_in_test": 19,
+        "FN_critical": 7,
+        "FN_critical_rate": 0.3684,
+        "missed_as_Warning": 4,
+        "missed_as_Normal": 3
+      },
+      "confusion_matrix": {
+        "labels": [
+          "Normal",
+          "Warning",
+          "Critical"
+        ],
+        "rows_true_cols_pred": [
+          [
+            16,
+            2,
+            3
+          ],
+          [
+            6,
+            3,
+            4
+          ],
+          [
+            3,
+            4,
+            12
+          ]
+        ]
+      },
+      "test_critical_ece": 0.106
+    }
+  },
+  "runtime_s": 109.7,
+  "consistency_check": {
+    "frozen_predictor": "XGBoost",
+    "tier1_selected": "XGBoost",
+    "faithfulness_primary": "XGBoost (frozen predictor)",
+    "tier2_predictor": "XGBoost",
+    "live_app_model_class": "XGBClassifier",
+    "live_app_predictions_identical_to_frozen_on_test": true,
+    "frozen_test_accuracy_recomputed": 0.6038,
+    "tier1_reported_test_accuracy": 0.6038,
+    "all_consistent": true
+  }
+}

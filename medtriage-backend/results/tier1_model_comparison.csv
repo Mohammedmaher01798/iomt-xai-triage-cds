@@ -1,0 +1,4 @@
+model,selected,cv_critical_recall_mean,cv_critical_recall_sd,cv_macro_f1,cv_accuracy,oof_critical_ece,oof_critical_brier,test_accuracy,test_macro_f1,test_macro_f1_ci_low,test_macro_f1_ci_high,test_critical_recall,test_critical_recall_ci_low,test_critical_recall_ci_high,test_macro_auroc,test_macro_auprc,FN_critical,FN_critical_rate,n_critical_test
+XGBoost,True,0.5069,0.0886,0.4837,0.5954,0.0655,0.1326,0.6038,0.5635,0.4199,0.6893,0.6316,0.4,0.8462,0.7703,0.6356,7,0.3684,19
+LightGBM,False,0.5496,0.1286,0.4849,0.5904,0.0766,0.1262,0.5849,0.5489,0.4086,0.6751,0.6316,0.4,0.8462,0.7706,0.6392,7,0.3684,19
+RandomForest,False,0.5674,0.1319,0.4923,0.6355,0.0442,0.1179,0.5849,0.5333,0.3958,0.6606,0.6316,0.4,0.8462,0.7786,0.642,7,0.3684,19

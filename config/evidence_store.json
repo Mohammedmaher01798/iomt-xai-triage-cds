@@ -1,0 +1,160 @@
+{
+  "_comment": "Pre-verified evidence store (Batch 3). Each monitored vital has its definition, the paper Table 2 ranges and the authoritative source behind every bound. The numeric ranges MUST equal config/thresholds.json: medtriage-backend/evidence.py checks this at startup and refuses to serve a mismatched store. 'match' says how a bound relates to its source: exact = same number in the source; adapted = source number with a different inclusivity/rounding; study_defined = chosen by the study team (no guideline states this exact number). The UI and the chat only ever quote citations from this file; the LLM is told to cite only these source ids.",
+  "version": "batch3-2026-12-16",
+  "thresholds_version": "paper-table-2",
+  "sources": {
+    "AHA2017": {
+      "short": "AHA/ACC 2017",
+      "citation": "Whelton PK, Carey RM, Aronow WS, et al. 2017 ACC/AHA/AAPA/ABC/ACPM/AGS/APhA/ASH/ASPC/NMA/PCNA Guideline for the Prevention, Detection, Evaluation, and Management of High Blood Pressure in Adults. Hypertension. 2018;71(6):e13-e115.",
+      "doi": "10.1161/HYP.0000000000000065",
+      "url": "https://doi.org/10.1161/HYP.0000000000000065"
+    },
+    "ESH2023": {
+      "short": "ESH 2023",
+      "citation": "Mancia G, Kreutz R, Brunström M, et al. 2023 ESH Guidelines for the management of arterial hypertension. J Hypertens. 2023;41(12):1874-2071.",
+      "doi": "10.1097/HJH.0000000000003480",
+      "url": "https://doi.org/10.1097/HJH.0000000000003480"
+    },
+    "WHO2021HTN": {
+      "short": "WHO 2021",
+      "citation": "World Health Organization. Guideline for the pharmacological treatment of hypertension in adults. Geneva: WHO; 2021. ISBN 978-92-4-003398-6.",
+      "doi": null,
+      "url": "https://www.who.int/publications/i/item/9789240033986"
+    },
+    "NEWS2": {
+      "short": "NEWS2 (RCP 2017)",
+      "citation": "Royal College of Physicians. National Early Warning Score (NEWS) 2: Standardising the assessment of acute-illness severity in the NHS. Updated report of a working party. London: RCP; 2017.",
+      "doi": null,
+      "url": "https://www.rcp.ac.uk/improving-care/resources/national-early-warning-score-news-2/"
+    },
+    "SSC2021": {
+      "short": "SSC 2021",
+      "citation": "Evans L, Rhodes A, Alhazzani W, et al. Surviving Sepsis Campaign: International Guidelines for Management of Sepsis and Septic Shock 2021. Crit Care Med. 2021;49(11):e1063-e1143.",
+      "doi": "10.1097/CCM.0000000000005337",
+      "url": "https://doi.org/10.1097/CCM.0000000000005337"
+    },
+    "AHA2020ACLS": {
+      "short": "AHA 2020 ACLS",
+      "citation": "Panchal AR, Bartos JA, Cabañas JG, et al. Part 3: Adult Basic and Advanced Life Support: 2020 American Heart Association Guidelines for Cardiopulmonary Resuscitation and Emergency Cardiovascular Care. Circulation. 2020;142(16 suppl 2):S366-S468.",
+      "doi": "10.1161/CIR.0000000000000916",
+      "url": "https://doi.org/10.1161/CIR.0000000000000916"
+    },
+    "BTS2017": {
+      "short": "BTS 2017",
+      "citation": "O'Driscoll BR, Howard LS, Earis J, Mak V. BTS guideline for oxygen use in adults in healthcare and emergency settings. Thorax. 2017;72(Suppl 1):ii1-ii90.",
+      "doi": "10.1136/thoraxjnl-2016-209729",
+      "url": "https://doi.org/10.1136/thoraxjnl-2016-209729"
+    },
+    "WHO2011SPO2": {
+      "short": "WHO 2011 Pulse Oximetry",
+      "citation": "World Health Organization. Pulse Oximetry Training Manual. Geneva: WHO Patient Safety; 2011. ISBN 978-92-4-150113-2.",
+      "doi": null,
+      "url": "https://www.who.int/publications/i/item/9789241501132"
+    }
+  },
+  "vitals": {
+    "SBP": {
+      "label": "Systolic BP", "unit": "mmHg",
+      "definition": "Peak arterial pressure during ventricular systole, from the IoMT cuff.",
+      "ranges": {
+        "normal": {"min": 91, "max": 139},
+        "critical_low": {"value": 90, "inclusive": true},
+        "critical_high": {"value": 180, "inclusive": true}
+      },
+      "evidence": [
+        {"bound": "critical_low", "source": "NEWS2", "match": "exact", "statement": "Systolic BP <= 90 mmHg is the highest-risk NEWS2 band (score 3)."},
+        {"bound": "normal.max", "source": "WHO2021HTN", "match": "exact", "statement": "Hypertension is diagnosed at SBP >= 140 mmHg, so 139 mmHg is the upper normal bound."},
+        {"bound": "normal.max", "source": "ESH2023", "match": "exact", "statement": "Office hypertension threshold SBP >= 140 mmHg."},
+        {"bound": "critical_high", "source": "ESH2023", "match": "exact", "statement": "Grade 3 hypertension is SBP >= 180 mmHg; hypertensive emergencies arise at this level with acute organ damage."},
+        {"bound": "critical_high", "source": "AHA2017", "match": "adapted", "statement": "Severe BP elevation is SBP > 180 mmHg (Table 2 uses an inclusive >= 180 bound)."}
+      ]
+    },
+    "DBP": {
+      "label": "Diastolic BP", "unit": "mmHg",
+      "definition": "Minimum arterial pressure during ventricular diastole, from the IoMT cuff.",
+      "ranges": {
+        "normal": {"min": 61, "max": 89},
+        "critical_low": {"value": 60, "inclusive": true},
+        "critical_high": {"value": 120, "inclusive": true}
+      },
+      "evidence": [
+        {"bound": "normal.max", "source": "WHO2021HTN", "match": "exact", "statement": "Hypertension is diagnosed at DBP >= 90 mmHg, so 89 mmHg is the upper normal bound."},
+        {"bound": "normal.max", "source": "ESH2023", "match": "exact", "statement": "Office hypertension threshold DBP >= 90 mmHg."},
+        {"bound": "critical_high", "source": "AHA2017", "match": "adapted", "statement": "Severe BP elevation is DBP > 120 mmHg (Table 2 uses an inclusive >= 120 bound)."},
+        {"bound": "critical_low", "source": null, "match": "study_defined", "statement": "DBP <= 60 mmHg follows the conventional 90/60 mmHg hypotension cut-off; no cited guideline scores DBP directly."}
+      ]
+    },
+    "MAP": {
+      "label": "Mean Arterial Pressure", "unit": "mmHg",
+      "definition": "Derived perfusion pressure, MAP = DBP + (SBP - DBP) / 3.",
+      "ranges": {
+        "normal": {"min": 70, "max": 110},
+        "critical_low": {"value": 65, "inclusive": false},
+        "critical_high": {"value": 135, "inclusive": true}
+      },
+      "evidence": [
+        {"bound": "critical_low", "source": "SSC2021", "match": "exact", "statement": "An initial target MAP of 65 mmHg is recommended for adults with septic shock on vasopressors; Table 2 therefore flags MAP < 65 mmHg as critical."},
+        {"bound": "normal", "source": null, "match": "study_defined", "statement": "MAP 70-110 mmHg is the study's normal perfusion interval (paper Table 2)."},
+        {"bound": "critical_high", "source": null, "match": "study_defined", "statement": "MAP >= 135 mmHg is set by the study team (paper Table 2)."}
+      ]
+    },
+    "PP": {
+      "label": "Pulse Pressure", "unit": "mmHg",
+      "definition": "Derived pulse pressure, PP = SBP - DBP.",
+      "ranges": {
+        "normal": {"min": 30, "max": 60},
+        "critical_low": {"value": 20, "inclusive": false},
+        "critical_high": {"value": 80, "inclusive": true}
+      },
+      "evidence": [
+        {"bound": "normal.max", "source": "ESH2023", "match": "adapted", "statement": "PP >= 60 mmHg in older adults is listed as a marker of arterial stiffening / organ damage."},
+        {"bound": "critical_low", "source": null, "match": "study_defined", "statement": "PP < 20 mmHg (narrow pulse pressure, low stroke volume) is set by the study team (paper Table 2)."},
+        {"bound": "critical_high", "source": null, "match": "study_defined", "statement": "PP >= 80 mmHg is set by the study team (paper Table 2)."}
+      ]
+    },
+    "HR": {
+      "label": "Heart Rate", "unit": "bpm",
+      "definition": "Pulse rate from the IoMT monitor.",
+      "ranges": {
+        "normal": {"min": 60, "max": 100},
+        "critical_low": {"value": 50, "inclusive": false},
+        "critical_high": {"value": 120, "inclusive": false}
+      },
+      "evidence": [
+        {"bound": "normal", "source": "AHA2020ACLS", "match": "exact", "statement": "Bradycardia is HR < 60 bpm and tachycardia HR > 100 bpm."},
+        {"bound": "critical_low", "source": "AHA2020ACLS", "match": "exact", "statement": "In the bradycardia algorithm, HR is typically < 50 bpm when a bradyarrhythmia is the cause of symptoms."},
+        {"bound": "critical_low", "source": "NEWS2", "match": "adapted", "statement": "HR 41-50 bpm scores 1 and <= 40 bpm scores 3."},
+        {"bound": "critical_high", "source": "NEWS2", "match": "adapted", "statement": "HR 111-130 bpm scores 2 and >= 131 bpm scores 3; Table 2 places the critical bound at > 120 bpm."}
+      ]
+    },
+    "SpO2": {
+      "label": "SpO2", "unit": "%",
+      "definition": "Peripheral oxygen saturation (simulated auxiliary IoMT channel, not an XGBoost feature).",
+      "ranges": {
+        "normal": {"min": 94, "max": null},
+        "critical_low": {"value": 90, "inclusive": false},
+        "critical_high": null
+      },
+      "evidence": [
+        {"bound": "normal.min", "source": "BTS2017", "match": "exact", "statement": "Target saturation for most acutely ill adults is 94-98%."},
+        {"bound": "normal.min", "source": "WHO2011SPO2", "match": "exact", "statement": "SpO2 of 94% or below needs prompt assessment."},
+        {"bound": "critical_low", "source": "WHO2011SPO2", "match": "exact", "statement": "SpO2 < 90% is a clinical emergency and should be treated urgently."},
+        {"bound": "critical_low", "source": "NEWS2", "match": "adapted", "statement": "On SpO2 Scale 1, <= 91% scores 3."}
+      ]
+    },
+    "Temperature": {
+      "label": "Body Temp", "unit": "°C",
+      "definition": "Core/peripheral body temperature from the IoMT probe.",
+      "ranges": {
+        "normal": {"min": 36.1, "max": 37.9},
+        "critical_low": {"value": 35.0, "inclusive": true},
+        "critical_high": {"value": 39.1, "inclusive": true}
+      },
+      "evidence": [
+        {"bound": "critical_low", "source": "NEWS2", "match": "exact", "statement": "Temperature <= 35.0 °C is the highest-risk NEWS2 band (score 3)."},
+        {"bound": "critical_high", "source": "NEWS2", "match": "exact", "statement": "Temperature >= 39.1 °C is the top NEWS2 band (score 2)."},
+        {"bound": "normal", "source": "NEWS2", "match": "adapted", "statement": "NEWS2 scores 0 for 36.1-38.0 °C; Table 2 caps normal at 37.9 °C."}
+      ]
+    }
+  }
+}

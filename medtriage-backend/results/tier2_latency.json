@@ -1,0 +1,632 @@
+{
+  "task": "Tier 2 system-level latency and overhead (Task 4)",
+  "predictor": "XGBoost",
+  "protocol": {
+    "records": "held-out test split, n=53",
+    "warmup_runs": 10,
+    "iterations_per_record": 100,
+    "kernelshap_iterations_per_record": 100,
+    "timer": "time.perf_counter()",
+    "gc": "disabled inside timed loops",
+    "stats": "pooled over all record x iteration samples; per-record medians also given",
+    "memory": "tracemalloc = Python heap peak (native XGBoost/LightGBM/sklearn buffers are not traced); RSS = whole-process resident set (psutil)",
+    "config_c": "measured separately by eval_latency_llm.py; Config A/B/stages untouched"
+  },
+  "hardware_software": {
+    "cpu_model": "Intel(R) Core(TM) i7-6700HQ CPU @ 2.60GHz",
+    "physical_cores": 4,
+    "logical_cores": 8,
+    "cpu_max_mhz": 2592.0,
+    "ram_total_gb": 15.88,
+    "gpu": "Intel(R) HD Graphics 530; AMD FirePro W5170M",
+    "gpu_used": false,
+    "os": "Windows 11 (10.0.26100)",
+    "machine": "AMD64",
+    "python": "3.13.7",
+    "libraries": {
+      "numpy": "2.3.5",
+      "pandas": "3.1.1",
+      "sklearn": "1.10.0",
+      "xgboost": "3.4.1",
+      "lightgbm": "4.7.0",
+      "shap": "0.54.1",
+      "lime": "not installed",
+      "psutil": "7.2.2",
+      "joblib": "1.6.0"
+    },
+    "threads": "all models run with n_jobs=1 (single-threaded inference)",
+    "pid": 21744,
+    "system_cpu_percent_at_start": 15.3
+  },
+  "stages": {
+    "T_pred": {
+      "n": 5300,
+      "median_ms": 2.4974,
+      "q1_ms": 2.3538,
+      "q3_ms": 2.8368,
+      "iqr_ms": 0.483,
+      "p95_ms": 3.6701,
+      "mean_ms": 2.685,
+      "min_ms": 2.1349,
+      "max_ms": 8.6949
+    },
+    "T_TreeSHAP": {
+      "n": 5300,
+      "median_ms": 4.667,
+      "q1_ms": 4.3822,
+      "q3_ms": 5.2695,
+      "iqr_ms": 0.8873,
+      "p95_ms": 6.3768,
+      "mean_ms": 4.9554,
+      "min_ms": 4.0224,
+      "max_ms": 16.4886
+    },
+    "T_KernelSHAP": {
+      "n": 5300,
+      "median_ms": 15.3496,
+      "q1_ms": 14.6823,
+      "q3_ms": 15.936,
+      "iqr_ms": 1.2537,
+      "p95_ms": 18.3309,
+      "mean_ms": 15.6777,
+      "min_ms": 13.3477,
+      "max_ms": 78.1931
+    }
+  },
+  "configs": {
+    "A_AI_only": {
+      "components": "feature build + predict_proba",
+      "n": 5300,
+      "median_ms": 3.0029,
+      "q1_ms": 2.8259,
+      "q3_ms": 3.3843,
+      "iqr_ms": 0.5584,
+      "p95_ms": 4.3845,
+      "mean_ms": 3.2141,
+      "min_ms": 2.5761,
+      "max_ms": 11.0618
+    },
+    "B_AI_XAI": {
+      "components": "Config A + TreeSHAP",
+      "n": 5300,
+      "median_ms": 7.6926,
+      "q1_ms": 7.2572,
+      "q3_ms": 8.5803,
+      "iqr_ms": 1.3231,
+      "p95_ms": 10.0888,
+      "mean_ms": 8.073,
+      "min_ms": 6.5483,
+      "max_ms": 37.5112
+    },
+    "C_AI_XAI_LLM": {
+      "components": "feature build + predict_proba + TreeSHAP + prompt build + streaming LLM summary",
+      "measured": true,
+      "model": "gemini-3.5-flash-lite",
+      "n": 29,
+      "median_ms": 3112.0821,
+      "q1_ms": 2072.2201,
+      "q3_ms": 4721.5693,
+      "iqr_ms": 2649.3492,
+      "p95_ms": 10897.8976,
+      "mean_ms": 4122.2077,
+      "min_ms": 1192.1877,
+      "max_ms": 14923.0938
+    }
+  },
+  "overhead_vs_ConfigA_median_ms": {
+    "B_minus_A": 4.6897,
+    "C_minus_B": 3104.3895
+  },
+  "per_record_median_distribution": {
+    "T_pred": {
+      "n": 53,
+      "median_ms": 2.4759,
+      "q1_ms": 2.4497,
+      "q3_ms": 2.4967,
+      "iqr_ms": 0.047,
+      "p95_ms": 2.8073,
+      "mean_ms": 2.522,
+      "min_ms": 2.3882,
+      "max_ms": 3.3202
+    },
+    "T_TreeSHAP": {
+      "n": 53,
+      "median_ms": 4.6371,
+      "q1_ms": 4.5866,
+      "q3_ms": 4.6969,
+      "iqr_ms": 0.1104,
+      "p95_ms": 5.3485,
+      "mean_ms": 4.7172,
+      "min_ms": 4.4483,
+      "max_ms": 5.8146
+    },
+    "T_KernelSHAP": {
+      "n": 53,
+      "median_ms": 15.3331,
+      "q1_ms": 15.1396,
+      "q3_ms": 15.4931,
+      "iqr_ms": 0.3535,
+      "p95_ms": 15.9634,
+      "mean_ms": 15.4965,
+      "min_ms": 14.8456,
+      "max_ms": 20.6294
+    },
+    "ConfigA": {
+      "n": 53,
+      "median_ms": 2.9703,
+      "q1_ms": 2.9408,
+      "q3_ms": 3.0082,
+      "iqr_ms": 0.0674,
+      "p95_ms": 3.3252,
+      "mean_ms": 3.0182,
+      "min_ms": 2.8672,
+      "max_ms": 3.7141
+    },
+    "ConfigB": {
+      "n": 53,
+      "median_ms": 7.6152,
+      "q1_ms": 7.5362,
+      "q3_ms": 7.7301,
+      "iqr_ms": 0.1938,
+      "p95_ms": 8.7364,
+      "mean_ms": 7.7771,
+      "min_ms": 7.4054,
+      "max_ms": 9.6618
+    }
+  },
+  "peak_memory": {
+    "load": {
+      "predictor_load_rss_kb": 4872.0,
+      "treeshap_init_rss_kb": 17616.0,
+      "kernelshap_init_rss_kb": 508.0
+    },
+    "T_pred": {
+      "tracemalloc_peak_kb": 157.9,
+      "rss_growth_kb": 464.0,
+      "rss_mb": 366.0
+    },
+    "T_TreeSHAP": {
+      "tracemalloc_peak_kb": 226.6,
+      "rss_growth_kb": 60.0,
+      "rss_mb": 366.1
+    },
+    "T_KernelSHAP": {
+      "tracemalloc_peak_kb": 167.5,
+      "rss_growth_kb": 20.0,
+      "rss_mb": 366.1
+    },
+    "ConfigA": {
+      "tracemalloc_peak_kb": 134.3,
+      "rss_growth_kb": 4.0,
+      "rss_mb": 366.1
+    },
+    "ConfigB": {
+      "tracemalloc_peak_kb": 329.1,
+      "rss_growth_kb": 148.0,
+      "rss_mb": 366.3
+    },
+    "ConfigC_LLM": {
+      "tracemalloc_peak_kb": 44.6,
+      "note": "one extra call, full Config C path"
+    }
+  },
+  "llm": {
+    "provider_base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+    "model": "gemini-3.5-flash-lite",
+    "configured": true,
+    "measured": true,
+    "status": "measured",
+    "measured_at": "2026-12-16T19:16:29+0200",
+    "protocol": {
+      "warmup_calls": 1,
+      "records": 10,
+      "iterations_per_record": 3,
+      "successful_calls": 29,
+      "delay_between_calls_s": 2.0,
+      "record_selection": "class-balanced deterministic pick from the TEST split (Critical, Warning, Normal)",
+      "prompt": "report_engine.SYSTEM_PROMPT + executive-summary instruction, frozen XGBoost output + TreeSHAP",
+      "max_tokens": 350,
+      "streaming": true,
+      "deviation_from_protocol": "29 calls instead of 100 per record (provider cost / rate limits)"
+    },
+    "network_rtt": {
+      "method": "TCP connect to generativelanguage.googleapis.com:443",
+      "n": 20,
+      "median_ms": 85.1577,
+      "q1_ms": 72.5565,
+      "q3_ms": 92.7013,
+      "iqr_ms": 20.1448,
+      "p95_ms": 94.0818,
+      "mean_ms": 82.8847,
+      "min_ms": 61.1781,
+      "max_ms": 94.3875
+    },
+    "TTFT": {
+      "n": 29,
+      "median_ms": 2140.2958,
+      "q1_ms": 1186.0786,
+      "q3_ms": 3196.1013,
+      "iqr_ms": 2010.0227,
+      "p95_ms": 7896.6852,
+      "mean_ms": 2920.9817,
+      "min_ms": 683.5295,
+      "max_ms": 14481.4663
+    },
+    "total_generation": {
+      "n": 29,
+      "median_ms": 3090.112,
+      "q1_ms": 2063.8764,
+      "q3_ms": 4705.6355,
+      "iqr_ms": 2641.7591,
+      "p95_ms": 10882.339,
+      "mean_ms": 4105.0623,
+      "min_ms": 1171.0581,
+      "max_ms": 14902.0753
+    },
+    "http_header_time": {
+      "n": 29,
+      "median_ms": 2140.1978,
+      "q1_ms": 1185.9702,
+      "q3_ms": 3195.9937,
+      "iqr_ms": 2010.0235,
+      "p95_ms": 7896.5721,
+      "mean_ms": 2920.8961,
+      "min_ms": 683.4201,
+      "max_ms": 14481.4199
+    },
+    "prompt_tokens_reported": {
+      "median": 436.0,
+      "min": 435,
+      "max": 439,
+      "n": 29
+    },
+    "completion_tokens_reported": {
+      "median": 157.0,
+      "min": 24,
+      "max": 211,
+      "n": 29
+    },
+    "prompt_chars": {
+      "median": 1362.0,
+      "min": 1359,
+      "max": 1366,
+      "n": 29
+    },
+    "http_429_retries": 0,
+    "errors": [
+      {
+        "record_test_index": 2,
+        "iter": 2,
+        "error": "HTTP 503: [{ \"error\": { \"code\": 503, \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\", \"status\": \"UNAVAILABLE\" } } ]",
+        "http_status": 503
+      }
+    ],
+    "n_errors": 1,
+    "peak_memory": {
+      "tracemalloc_peak_kb": 44.6,
+      "note": "one extra call, full Config C path"
+    },
+    "calls": [
+      {
+        "record_test_index": 0,
+        "true_class": 2,
+        "iter": 1,
+        "config_c_ms": 9931.9,
+        "ttft_ms": 9571.8,
+        "total_ms": 9909.1,
+        "prompt_tokens": 436,
+        "completion_tokens": 123,
+        "chars_out": 468
+      },
+      {
+        "record_test_index": 1,
+        "true_class": 2,
+        "iter": 1,
+        "config_c_ms": 11343.2,
+        "ttft_ms": 5384.0,
+        "total_ms": 11323.8,
+        "prompt_tokens": 435,
+        "completion_tokens": 184,
+        "chars_out": 702
+      },
+      {
+        "record_test_index": 12,
+        "true_class": 2,
+        "iter": 1,
+        "config_c_ms": 4888.0,
+        "ttft_ms": 4426.2,
+        "total_ms": 4857.4,
+        "prompt_tokens": 435,
+        "completion_tokens": 164,
+        "chars_out": 582
+      },
+      {
+        "record_test_index": 13,
+        "true_class": 2,
+        "iter": 1,
+        "config_c_ms": 4912.9,
+        "ttft_ms": 2323.6,
+        "total_ms": 4890.3,
+        "prompt_tokens": 439,
+        "completion_tokens": 161,
+        "chars_out": 610
+      },
+      {
+        "record_test_index": 2,
+        "true_class": 1,
+        "iter": 1,
+        "config_c_ms": 2286.6,
+        "ttft_ms": 1186.1,
+        "total_ms": 2262.9,
+        "prompt_tokens": 436,
+        "completion_tokens": 138,
+        "chars_out": 549
+      },
+      {
+        "record_test_index": 5,
+        "true_class": 1,
+        "iter": 1,
+        "config_c_ms": 3366.8,
+        "ttft_ms": 2817.3,
+        "total_ms": 3358.6,
+        "prompt_tokens": 435,
+        "completion_tokens": 161,
+        "chars_out": 647
+      },
+      {
+        "record_test_index": 6,
+        "true_class": 1,
+        "iter": 1,
+        "config_c_ms": 4361.3,
+        "ttft_ms": 3930.2,
+        "total_ms": 4342.8,
+        "prompt_tokens": 437,
+        "completion_tokens": 137,
+        "chars_out": 610
+      },
+      {
+        "record_test_index": 3,
+        "true_class": 0,
+        "iter": 1,
+        "config_c_ms": 1201.0,
+        "ttft_ms": 749.5,
+        "total_ms": 1177.0,
+        "prompt_tokens": 437,
+        "completion_tokens": 152,
+        "chars_out": 547
+      },
+      {
+        "record_test_index": 4,
+        "true_class": 0,
+        "iter": 1,
+        "config_c_ms": 2150.9,
+        "ttft_ms": 1693.9,
+        "total_ms": 2127.8,
+        "prompt_tokens": 436,
+        "completion_tokens": 157,
+        "chars_out": 640
+      },
+      {
+        "record_test_index": 20,
+        "true_class": 0,
+        "iter": 1,
+        "config_c_ms": 1319.2,
+        "ttft_ms": 820.5,
+        "total_ms": 1309.5,
+        "prompt_tokens": 435,
+        "completion_tokens": 150,
+        "chars_out": 649
+      },
+      {
+        "record_test_index": 0,
+        "true_class": 2,
+        "iter": 2,
+        "config_c_ms": 1470.0,
+        "ttft_ms": 863.4,
+        "total_ms": 1445.1,
+        "prompt_tokens": 436,
+        "completion_tokens": 157,
+        "chars_out": 578
+      },
+      {
+        "record_test_index": 1,
+        "true_class": 2,
+        "iter": 2,
+        "config_c_ms": 3751.7,
+        "ttft_ms": 1541.1,
+        "total_ms": 3741.3,
+        "prompt_tokens": 435,
+        "completion_tokens": 24,
+        "chars_out": 108
+      },
+      {
+        "record_test_index": 12,
+        "true_class": 2,
+        "iter": 2,
+        "config_c_ms": 2840.5,
+        "ttft_ms": 900.1,
+        "total_ms": 2832.5,
+        "prompt_tokens": 435,
+        "completion_tokens": 111,
+        "chars_out": 360
+      },
+      {
+        "record_test_index": 13,
+        "true_class": 2,
+        "iter": 2,
+        "config_c_ms": 4721.6,
+        "ttft_ms": 4228.7,
+        "total_ms": 4705.6,
+        "prompt_tokens": 439,
+        "completion_tokens": 140,
+        "chars_out": 564
+      },
+      {
+        "record_test_index": 5,
+        "true_class": 1,
+        "iter": 2,
+        "config_c_ms": 3563.5,
+        "ttft_ms": 3058.8,
+        "total_ms": 3554.6,
+        "prompt_tokens": 435,
+        "completion_tokens": 175,
+        "chars_out": 705
+      },
+      {
+        "record_test_index": 6,
+        "true_class": 1,
+        "iter": 2,
+        "config_c_ms": 4238.9,
+        "ttft_ms": 2818.5,
+        "total_ms": 4230.2,
+        "prompt_tokens": 437,
+        "completion_tokens": 136,
+        "chars_out": 593
+      },
+      {
+        "record_test_index": 3,
+        "true_class": 0,
+        "iter": 2,
+        "config_c_ms": 3698.1,
+        "ttft_ms": 3196.1,
+        "total_ms": 3673.2,
+        "prompt_tokens": 437,
+        "completion_tokens": 186,
+        "chars_out": 640
+      },
+      {
+        "record_test_index": 4,
+        "true_class": 0,
+        "iter": 2,
+        "config_c_ms": 14923.1,
+        "ttft_ms": 14481.5,
+        "total_ms": 14902.1,
+        "prompt_tokens": 436,
+        "completion_tokens": 168,
+        "chars_out": 629
+      },
+      {
+        "record_test_index": 20,
+        "true_class": 0,
+        "iter": 2,
+        "config_c_ms": 10229.9,
+        "ttft_ms": 4206.9,
+        "total_ms": 10220.1,
+        "prompt_tokens": 435,
+        "completion_tokens": 124,
+        "chars_out": 467
+      },
+      {
+        "record_test_index": 0,
+        "true_class": 2,
+        "iter": 3,
+        "config_c_ms": 5357.4,
+        "ttft_ms": 2763.9,
+        "total_ms": 5332.5,
+        "prompt_tokens": 436,
+        "completion_tokens": 70,
+        "chars_out": 249
+      },
+      {
+        "record_test_index": 1,
+        "true_class": 2,
+        "iter": 3,
+        "config_c_ms": 3112.1,
+        "ttft_ms": 2440.7,
+        "total_ms": 3090.1,
+        "prompt_tokens": 435,
+        "completion_tokens": 186,
+        "chars_out": 693
+      },
+      {
+        "record_test_index": 12,
+        "true_class": 2,
+        "iter": 3,
+        "config_c_ms": 2067.1,
+        "ttft_ms": 1532.6,
+        "total_ms": 2042.3,
+        "prompt_tokens": 435,
+        "completion_tokens": 148,
+        "chars_out": 615
+      },
+      {
+        "record_test_index": 13,
+        "true_class": 2,
+        "iter": 3,
+        "config_c_ms": 1291.7,
+        "ttft_ms": 683.5,
+        "total_ms": 1282.2,
+        "prompt_tokens": 439,
+        "completion_tokens": 198,
+        "chars_out": 600
+      },
+      {
+        "record_test_index": 2,
+        "true_class": 1,
+        "iter": 3,
+        "config_c_ms": 2324.8,
+        "ttft_ms": 1870.4,
+        "total_ms": 2314.7,
+        "prompt_tokens": 436,
+        "completion_tokens": 129,
+        "chars_out": 500
+      },
+      {
+        "record_test_index": 5,
+        "true_class": 1,
+        "iter": 3,
+        "config_c_ms": 1192.2,
+        "ttft_ms": 690.4,
+        "total_ms": 1171.1,
+        "prompt_tokens": 435,
+        "completion_tokens": 170,
+        "chars_out": 657
+      },
+      {
+        "record_test_index": 6,
+        "true_class": 1,
+        "iter": 3,
+        "config_c_ms": 1541.5,
+        "ttft_ms": 918.1,
+        "total_ms": 1531.5,
+        "prompt_tokens": 437,
+        "completion_tokens": 31,
+        "chars_out": 92
+      },
+      {
+        "record_test_index": 3,
+        "true_class": 0,
+        "iter": 3,
+        "config_c_ms": 2723.3,
+        "ttft_ms": 2140.3,
+        "total_ms": 2704.5,
+        "prompt_tokens": 437,
+        "completion_tokens": 211,
+        "chars_out": 686
+      },
+      {
+        "record_test_index": 4,
+        "true_class": 0,
+        "iter": 3,
+        "config_c_ms": 2072.2,
+        "ttft_ms": 1555.5,
+        "total_ms": 2063.9,
+        "prompt_tokens": 436,
+        "completion_tokens": 164,
+        "chars_out": 577
+      },
+      {
+        "record_test_index": 20,
+        "true_class": 0,
+        "iter": 3,
+        "config_c_ms": 2662.5,
+        "ttft_ms": 1914.8,
+        "total_ms": 2650.0,
+        "prompt_tokens": 435,
+        "completion_tokens": 163,
+        "chars_out": 649
+      }
+    ]
+  },
+  "runtime_s": 190.0
+}

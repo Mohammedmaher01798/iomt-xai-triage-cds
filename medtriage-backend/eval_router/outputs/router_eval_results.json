@@ -1,0 +1,253 @@
+{
+  "generated_utc": "2026-12-16T20:46:51+00:00",
+  "router": {
+    "model": "sentence-transformers/all-MiniLM-L6-v2",
+    "configured_threshold": 0.55,
+    "exemplars": {
+      "feature_importance": 12,
+      "range_alignment": 8,
+      "threshold_check": 12,
+      "risk_probability": 5
+    },
+    "decision_rule": "nearest intent by max cosine over exemplars; deterministic if sim >= tau else open_ended"
+  },
+  "dataset": {
+    "file": "eval_router/labeled_queries.csv",
+    "n": 130,
+    "per_label": {
+      "feature_importance": 24,
+      "range_alignment": 20,
+      "threshold_check": 24,
+      "risk_probability": 20,
+      "open_ended": 42
+    },
+    "hard": 40,
+    "ambiguous": 4,
+    "exemplar_copies": 0,
+    "labeling": "labels written from the intent scope definitions in eval_router/README.md before the router was run; not changed afterwards"
+  },
+  "at_configured_threshold": {
+    "n": 130,
+    "accuracy": 0.6538,
+    "macro_f1": 0.6603,
+    "per_intent": {
+      "feature_importance": {
+        "precision": 0.7692,
+        "recall": 0.4167,
+        "f1": 0.5405,
+        "support": 24
+      },
+      "range_alignment": {
+        "precision": 0.9231,
+        "recall": 0.6,
+        "f1": 0.7273,
+        "support": 20
+      },
+      "threshold_check": {
+        "precision": 0.65,
+        "recall": 0.5417,
+        "f1": 0.5909,
+        "support": 24
+      },
+      "risk_probability": {
+        "precision": 1.0,
+        "recall": 0.65,
+        "f1": 0.7879,
+        "support": 20
+      },
+      "open_ended": {
+        "precision": 0.5211,
+        "recall": 0.881,
+        "f1": 0.6549,
+        "support": 42
+      }
+    },
+    "accuracy_95ci": [
+      0.5692,
+      0.7385
+    ],
+    "macro_f1_95ci": [
+      0.5696,
+      0.7391
+    ],
+    "B": 2000,
+    "seed": 42,
+    "unit": "query",
+    "routing": {
+      "binary_accuracy": 0.7,
+      "deterministic_precision": 0.9153,
+      "deterministic_recall": 0.6136,
+      "open_ended_sent_to_handler": 5,
+      "supported_sent_to_llm": 34,
+      "wrong_handler": 6
+    },
+    "confusion_matrix": {
+      "labels": [
+        "feature_importance",
+        "range_alignment",
+        "threshold_check",
+        "risk_probability",
+        "open_ended"
+      ],
+      "rows_gold_cols_pred": [
+        [
+          10,
+          0,
+          1,
+          0,
+          13
+        ],
+        [
+          0,
+          12,
+          4,
+          0,
+          4
+        ],
+        [
+          0,
+          0,
+          13,
+          0,
+          11
+        ],
+        [
+          1,
+          0,
+          0,
+          13,
+          6
+        ],
+        [
+          2,
+          1,
+          2,
+          0,
+          37
+        ]
+      ]
+    }
+  },
+  "subsets_at_configured_threshold": {
+    "unambiguous_only": {
+      "n": 126,
+      "accuracy": 0.6587,
+      "macro_f1": 0.6632
+    },
+    "paraphrase_only": {
+      "n": 90,
+      "accuracy": 0.7111,
+      "macro_f1": 0.7115
+    },
+    "hard_only": {
+      "n": 40,
+      "accuracy": 0.525,
+      "macro_f1": 0.5353
+    }
+  },
+  "nearest_intent_accuracy_supported_queries": 0.8182,
+  "threshold_sweep": {
+    "grid": "0.00-1.00 step 0.01",
+    "best_macro_f1": 0.7473,
+    "taus_reaching_best_macro_f1": [
+      0.37
+    ],
+    "best_accuracy": 0.7385,
+    "taus_reaching_best_accuracy": [
+      0.37,
+      0.45,
+      0.46
+    ],
+    "selected_tau": 0.37,
+    "metrics_at_selected_tau": {
+      "n": 130,
+      "accuracy": 0.7385,
+      "macro_f1": 0.7473,
+      "per_intent": {
+        "feature_importance": {
+          "precision": 0.68,
+          "recall": 0.7083,
+          "f1": 0.6939,
+          "support": 24
+        },
+        "range_alignment": {
+          "precision": 0.7222,
+          "recall": 0.65,
+          "f1": 0.6842,
+          "support": 20
+        },
+        "threshold_check": {
+          "precision": 0.5789,
+          "recall": 0.9167,
+          "f1": 0.7097,
+          "support": 24
+        },
+        "risk_probability": {
+          "precision": 1.0,
+          "recall": 0.85,
+          "f1": 0.9189,
+          "support": 20
+        },
+        "open_ended": {
+          "precision": 0.8438,
+          "recall": 0.6429,
+          "f1": 0.7297,
+          "support": 42
+        }
+      },
+      "routing": {
+        "binary_accuracy": 0.8462,
+        "deterministic_precision": 0.8469,
+        "deterministic_recall": 0.9432,
+        "open_ended_sent_to_handler": 15,
+        "supported_sent_to_llm": 5,
+        "wrong_handler": 14
+      }
+    },
+    "caveat": "tau selected on the same 130 queries it is scored on (optimistic); see cv_tuned_tau"
+  },
+  "cv_tuned_tau": {
+    "n": 130,
+    "accuracy": 0.7,
+    "macro_f1": 0.7117,
+    "fold_taus": [
+      0.46,
+      0.36,
+      0.39,
+      0.37,
+      0.45
+    ]
+  },
+  "similarity_by_gold_label": {
+    "feature_importance": {
+      "median": 0.5336,
+      "min": 0.2604,
+      "max": 0.8035
+    },
+    "range_alignment": {
+      "median": 0.7011,
+      "min": 0.5277,
+      "max": 0.8533
+    },
+    "threshold_check": {
+      "median": 0.6004,
+      "min": 0.2647,
+      "max": 0.8097
+    },
+    "risk_probability": {
+      "median": 0.6553,
+      "min": 0.3453,
+      "max": 0.8735
+    },
+    "open_ended": {
+      "median": 0.32,
+      "min": 0.119,
+      "max": 0.6798
+    }
+  },
+  "route_latency_ms": {
+    "median": 11.13,
+    "p95": 14.75
+  },
+  "batch_encode_s": 9.95
+}

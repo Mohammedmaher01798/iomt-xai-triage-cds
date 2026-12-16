@@ -1,0 +1,54 @@
+{
+  "raw_rows": 1014,
+  "exact_duplicates_removed": 562,
+  "class_counts_raw": {
+    "low risk": 234,
+    "mid risk": 106,
+    "high risk": 112
+  },
+  "temperature_converted_from_F": 452,
+  "outliers_removed_by_rule": {
+    "SBP": 0,
+    "DBP": 0,
+    "HR": 1,
+    "Temperature": 0,
+    "SBP<=DBP": 0
+  },
+  "outlier_rows_removed": 1,
+  "distinct_input_tuples": 159,
+  "rows_sharing_input_tuple": 376,
+  "rows_with_conflicting_labels": 275,
+  "clean_rows": 451,
+  "class_counts_clean": {
+    "low risk": 233,
+    "mid risk": 106,
+    "high risk": 112
+  },
+  "feature_ranges": {
+    "SBP": [
+      70.0,
+      160.0
+    ],
+    "DBP": [
+      49.0,
+      100.0
+    ],
+    "HR": [
+      60.0,
+      90.0
+    ],
+    "Temperature": [
+      36.67,
+      39.44
+    ],
+    "MAP": [
+      56.666666666666664,
+      120.0
+    ],
+    "PP": [
+      8.0,
+      75.0
+    ]
+  },
+  "note": "Real UCI records cap at SBP 160 / DBP 100, so hypertensive-crisis cases (>=180/120) are NOT in the training data. They exist only as labeled synthetic scenarios (synthetic_scenarios.py) for UI playback."
+}

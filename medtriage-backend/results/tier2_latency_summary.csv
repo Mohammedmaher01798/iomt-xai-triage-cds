@@ -1,0 +1,13 @@
+row,n,median_ms,q1_ms,q3_ms,iqr_ms,p95_ms,mean_ms,tracemalloc_peak_kb,note
+T_pred,5300,2.4974,2.3538,2.8368,0.483,3.6701,2.685,157.9,XGBoost
+T_TreeSHAP,5300,4.667,4.3822,5.2695,0.8873,6.3768,4.9554,226.6,XGBoost
+T_KernelSHAP,5300,15.3496,14.6823,15.936,1.2537,18.3309,15.6777,167.5,XGBoost
+Config_A_AI_only,5300,3.0029,2.8259,3.3843,0.5584,4.3845,3.2141,134.3,feature build + predict_proba
+Config_B_AI_XAI,5300,7.6926,7.2572,8.5803,1.3231,10.0888,8.073,329.1,Config A + TreeSHAP
+Config_C_AI_XAI_LLM,29,3112.0821,2072.2201,4721.5693,2649.3492,10897.8976,4122.2077,44.6,feature build + predict_proba + TreeSHAP + prompt build + streaming LLM summary
+LLM_TTFT,29,2140.2958,1186.0786,3196.1013,2010.0227,7896.6852,2920.9817,,gemini-3.5-flash-lite
+LLM_total_generation,29,3090.112,2063.8764,4705.6355,2641.7591,10882.339,4105.0623,,gemini-3.5-flash-lite
+LLM_http_header_time,29,2140.1978,1185.9702,3195.9937,2010.0235,7896.5721,2920.8961,,gemini-3.5-flash-lite
+LLM_network_RTT_tcp,20,85.1577,72.5565,92.7013,20.1448,94.0818,82.8847,,TCP connect to generativelanguage.googleapis.com:443
+LLM_prompt_tokens_reported,29,436.0,,,,,,,min 435 max 439
+LLM_completion_tokens_reported,29,157.0,,,,,,,min 24 max 211

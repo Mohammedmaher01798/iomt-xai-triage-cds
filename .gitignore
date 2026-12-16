@@ -1,0 +1,38 @@
+# Secrets (copy .env.example to medtriage-backend/.env)
+.env
+**/.env
+.env.*
+!.env.example
+
+# Python / Node build output
+__pycache__/
+node_modules/
+dist/
+
+# Model files: the live-app bundle is rebuilt locally; only the frozen predictor is tracked
+*.joblib
+!medtriage-backend/results/frozen_predictor.joblib
+
+# Local working files (not part of the project)
+_backup_before_batch*/
+_backend*.log
+
+# Third-party papers and course material (copyrighted, not ours to redistribute)
+1-s2.0-*.pdf
+3719160*.pdf
+Project Rubrics*.pdf
+ai_based (1).pdf
+
+# Local assistant/tooling config and editor/OS files (not part of the project)
+CLAUDE.md
+.claude/
+.vscode/
+.idea/
+.venv/
+venv/
+*.log
+.DS_Store
+Thumbs.db
+*.pyc
+.ipynb_checkpoints/
+.vite/
