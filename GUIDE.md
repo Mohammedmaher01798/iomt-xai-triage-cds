@@ -169,3 +169,12 @@ Done and removed from this list: paper v3 with the Batch 2/3 numbers (`paper/ai_
 - Local MiKTeX compile in a temp folder: all steps exit 0, **15 pages**, 0 hyperref warnings (was 4), overfull hboxes 15 → 14 (the line-1018 one is gone; the largest left is 13.8 pt at line 685, pre-existing), no undefined refs. `paper/ai_based_v3.pdf` updated (md5 `36b6da9b…`), `paper/ai_based_v3_overleaf.zip` rebuilt.
 - Anonymous test: a temp copy compiled with `\documentclass[sigconf,nonacm,anonymous]{acmart}` (15 pages) shows "Anonymous Author(s)", no author names or Zewail affiliation anywhere (running head included), and no Author Contributions section, so `anonsuppress` works. Only the temp copy was switched; `paper/ai_based_v3.tex` keeps `[sigconf,nonacm]` and the PDF in `paper/` is the non-anonymous build.
 - `results/`, `router.py`, `results_baselines/`, backup tex and `paper/old/` unchanged (md5 verified).
+
+### 2026-12-17 — Paper revision pushed to a branch (Git, with the user's approval)
+- New branch `paper/ai-based-v3-polish` from `main`; one commit `f65b355` with only `paper/ai_based_v3.tex`, `paper/ai_based_v3.pdf`, `GUIDE.md` (+180/−72), pushed to origin. No AI attribution in the commit.
+- Left out on purpose: `paper/ai_based_v3_overleaf.zip` and `paper/references.bib` (tracked, modified, not staged); untracked `paper/old/`, `paper/review/`, backup tex, `results_baselines/`. `results/` and `router.py` untouched. No PR opened.
+- This entry is written after the commit, so it is not in the pushed branch yet.
+
+### 2026-12-17 — Follow-up commit on `paper/ai-based-v3-polish` (Git, with the user's approval)
+- Committed the previous GUIDE.md entry and `paper/references.bib`. The bib change only adds the 5 new 2025 entries (amugongo2025retrieval, gaber2025evaluating, he2025conversational, kim2025fostering, wu2025medgraphrag; 55 → 60, none removed) and is identical to the bib embedded in `paper/ai_based_v3.tex`.
+- Still not staged: `paper/ai_based_v3_overleaf.zip`, `paper/old/`, `paper/review/`, backup tex, `results_baselines/`; `results/` and `router.py` untouched.
