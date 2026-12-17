@@ -31,7 +31,6 @@ FastAPI backend ──► XGBoost classifier (frozen) ──► TreeSHAP attribu
 | `medtriage-backend/data/` | UCI Maternal Health Risk CSV and the data audit report |
 | `medtriage-figma-app/` | React frontend (login, dashboard, case-analysis workspace, evaluation view) |
 | `config/` | `thresholds.json`, `evidence_store.json` |
-| `GUIDE.md` | Dated project log: completed work, decisions, verified numbers |
 
 ## Setup
 
