@@ -39,3 +39,6 @@ Thumbs.db
 
 # Local project log (kept on disk, not tracked)
 GUIDE.md
+
+# Local reference papers and course material (not tracked)
+references_local/
