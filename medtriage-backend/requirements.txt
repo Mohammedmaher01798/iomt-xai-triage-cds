@@ -3,6 +3,9 @@ fastapi==0.165.0
 uvicorn==0.54.0
 pymongo==4.20.2
 pydantic==2.14.4
+# xgboost + shap must stay pinned together: XGBoost 3.x stores a per-class base_score, and with
+# shap 0.54.1 TreeExplainer.expected_value at construction is only that intercept (not phi_0).
+# ml_model.py reads phi_0 per call and checks phi_0 + sum(phi) against the booster's raw margin.
 xgboost==3.4.1
 shap==0.54.1
 scikit-learn==1.10.0

@@ -107,28 +107,50 @@ ALIASES = {"aha 2017": "AHA2017", "acc/aha 2017": "AHA2017", "aha/acc 2017": "AH
            "ssc 2021": "SSC2021", "bts 2017": "BTS2017", "aha 2020": "AHA2020ACLS"}
 
 _TAG_RE = re.compile(r"\[([^\[\]\n]{2,60})\]")
+_ANON_REF_RE = re.compile(r"\s*\[anon-[0-9a-f]{6,}\]")
+STUDY_TAG = "[Study-defined, Table 2]"  # study-defined bounds (paper Table 2), not an external source
+_NESTED_RE = re.compile(r"\[([^\[\]\n]{1,60}?)[\s,;]*(\[[^\[\]\n]{2,60}\])\s*\]")
 
 
 def verify_citations(text: str) -> Tuple[str, List[str]]:
-    """Keep only bracketed citations that exist in the store; replace any other bracketed
-    reference the LLM produced with '[citation removed: not in verified store]'."""
+    """Only verified evidence-store tags may appear in square brackets.
+    * verified tag(s), or an alias of one         -> kept (aliases rewritten to the canonical tag)
+    * an unverified REFERENCE (year / guideline)  -> '[citation removed: not in verified store]'
+    * any other bracketed text, e.g. a label such as '[Trigger: Systolic Hypotension]'
+                                                  -> brackets stripped, shown as plain text, so it cannot
+                                                     look like a citation
+    Markdown links '[text](url)' are left alone. Returns (clean text, removed references)."""
     removed: List[str] = []
 
     def sub(m: re.Match) -> str:
         whole = m.group(0)
         inner = m.group(1)
-        parts = [f"[{x.strip()}]" for x in re.split(r"[;,]| & ", inner) if x.strip()]
+        # 'Study-defined, Table 2' is one tag that itself contains a comma: protect it before splitting
+        protected = re.sub(r"Study-defined,\s*Table 2", "Study-defined\x00 Table 2", inner)
+        parts = [f"[{x.strip()}]".replace("\x00", ",")
+                 for x in re.split(r"[;,]| & ", protected) if x.strip()]
         canon = [tag(ALIASES[p[1:-1].lower()]) if p[1:-1].lower() in ALIASES else p for p in parts]
-        if parts and canon != parts and all(x in ALLOWED_TAGS for x in canon):
+        ok = ALLOWED_TAGS | {STUDY_TAG}
+        if parts and canon != parts and all(x in ok for x in canon):
             return "[" + "; ".join(c[1:-1] for c in canon) + "]"  # alias of a verified source -> canonical tag
-        if whole == "[Study-defined, Table 2]" or (parts and all(x in ALLOWED_TAGS for x in parts)):
+        if whole == STUDY_TAG or (parts and all(x in ok for x in parts)):
             return whole  # one verified tag, or several verified tags in one bracket
-        # only police things that look like references (have a year or a guideline acronym)
+        if m.string[m.end():m.end() + 1] == "(":
+            return whole  # markdown link
+        # something that looks like a reference but is not in the store: remove it
         if re.search(r"(19|20)\d\d|AHA|ACC|ESH|ESC|NEWS|WHO|BTS|SSC|RCP|guideline", inner, re.I):
             removed.append(whole)
             return "[citation removed: not in verified store]"
-        return whole
+        return inner.strip()  # not a source at all: plain text, no brackets
 
+    # the LLM sometimes "cites" the anonymized patient id: that is not a source, drop it entirely
+    text = _ANON_REF_RE.sub("", text)
+    # flatten nested brackets first, e.g. '[Trigger: Low MAP, [SSC 2021]]' -> '[Trigger: Low MAP] [SSC 2021]'
+    for _ in range(5):
+        flat = _NESTED_RE.sub(lambda m: f"[{m.group(1).strip()}] {m.group(2)}", text)
+        if flat == text:
+            break
+        text = flat
     return _TAG_RE.sub(sub, text), removed
 
 

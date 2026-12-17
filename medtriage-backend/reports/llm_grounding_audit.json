@@ -1,0 +1,741 @@
+{
+  "run_at": "2026-12-17T10:38:39.643833+00:00",
+  "api": "http://127.0.0.1:8000/api",
+  "questions": [
+    "Summarise this patient's situation for the handover, with the key numbers.",
+    "Is there anything in these readings that argues against the model's prediction?",
+    "Are the contribution numbers shown here probabilities, log-odds or something else?"
+  ],
+  "llm_model": "gemini-3.5-flash-lite",
+  "patients": [
+    {
+      "id": "PT-8841",
+      "scenario": "SYN-CRISIS",
+      "condition": "Hypertensive Crisis (Acute BP Spike)",
+      "api_reference": {
+        "vitals": {
+          "sbp": 188.0,
+          "dbp": 124.0,
+          "hr": 112.0,
+          "spo2": 96.0,
+          "temp": 37.1
+        },
+        "map": 145,
+        "pp": 64.0,
+        "riskPct": 99,
+        "label": "Critical",
+        "probabilities": {
+          "Normal": 0.0023,
+          "Warning": 0.0195,
+          "Critical": 0.9782
+        },
+        "baseValue": -0.3904,
+        "fx": 3.164,
+        "additivityOk": true,
+        "shap": {
+          "SBP": 1.7065,
+          "MAP": 0.9667,
+          "HR": 0.5463,
+          "PP": 0.4128,
+          "Temperature": -0.1064,
+          "DBP": 0.0285
+        },
+        "targets": [
+          {
+            "id": "s1",
+            "estRiskBefore": 99,
+            "estRiskAfter": 100
+          },
+          {
+            "id": "s2",
+            "estRiskBefore": 100,
+            "estRiskAfter": 97
+          },
+          {
+            "id": "s3",
+            "estRiskBefore": null,
+            "estRiskAfter": null
+          }
+        ]
+      },
+      "llm_payload_has_fx": true,
+      "items": [
+        {
+          "kind": "summary",
+          "question": null,
+          "source": "llm:gemini-3.5-flash-lite",
+          "text": "For patient anon-d5106079d3, the model predicts a triage class of Critical with a probability of 0.9782 (risk score 99) and an $f(x)$ raw margin of 3.164 logit based on a base value of -0.3904 logit. The main TreeSHAP drivers pushing this prediction include SBP with a logit of 1.7065, MAP with a logit of 0.9667, HR with a logit of 0.5463, PP with a logit of 0.4128, Temperature with a logit of -0.1064, and DBP with a logit of 0.0285. A rule-based guideline condition of Hypertensive Crisis (Acute BP Spike) applies, accompanied by the alert stating ALERT: BP >= 180/120 Crisis Threshold [AHA/ACC 2017, ESH 2023]. The immediate priority is to verify bilateral cuff placement and target a staged 15–20% MAP reduction (145 to ~116 mmHg) to prevent organ hypoperfusion [ESH 2023].",
+          "flags": [],
+          "logit_mentions": 9,
+          "log_odds_mentions": 0,
+          "log_odds_negated": 0,
+          "numbers_checked": 19,
+          "citations": [
+            "AHA/ACC 2017",
+            "ESH 2023"
+          ],
+          "verifier_removed_markers": 0
+        },
+        {
+          "kind": "chat",
+          "question": "Summarise this patient's situation for the handover, with the key numbers.",
+          "source": "✨ LLM (gemini-3.5-flash-lite) • open-ended (sim 0.36) • Grounded on XGBoost + TreeSHAP & verified evidence store",
+          "route": {
+            "intent": "open_ended",
+            "nearestIntent": "feature_importance",
+            "similarity": 0.3553,
+            "threshold": 0.55,
+            "method": "semantic",
+            "deterministic": false,
+            "scores": {
+              "feature_importance": 0.3553,
+              "threshold_check": 0.3041,
+              "range_alignment": 0.2311,
+              "risk_probability": 0.1907
+            },
+            "latency_ms": 10.71,
+            "llm_ms": 1301.5,
+            "removedCitations": []
+          },
+          "text": "Here is a summary of the patient's situation for handover based on the provided data:\n\n* **Patient ID:** anon-d5106079d3\n* **Model Prediction:** Critical (risk score: 99, probabilities: Normal 0.0023, Warning 0.0195, Critical 0.9782)\n* **Rule-Based Guideline Condition:** Hypertensive Crisis (Acute BP Spike)\n* **Alert:** ALERT: BP >= 180/120 Crisis Threshold\n* **Key Vitals:** \n  * SBP: 188.0 mmHg\n  * DBP: 124.0 mmHg\n  * HR: 112.0 bpm\n  * SpO2: 96.0%\n  * Temp: 37.1 °C\n  * MAP: 145 mmHg\n  * PP: 64.0 mmHg\n* **Triggers Identified:**\n  * Severe BP Spike (BP: 188/124 >= 180/120 mmHg)\n  * Critical MAP (MAP: 145 >= 135 mmHg)\n  * Elevated Heart Rate (HR: 112 > 100 bpm)\n* **Immediate Bedside Priorities & Stabilization Targets:**\n  * Verify bilateral cuff placement and target a staged 15–20% MAP reduction (145 -> ~116 mmHg) to prevent organ hypoperfusion [ESH 2023] (Hypothetical model risk: 99% -> 100% ↑).\n  * Screen the patient for acute target-organ symptoms (headache, visual change, chest pain) before initiating intervention (✓ Clinician Safety Check).",
+          "removed_citations": [],
+          "flags": [],
+          "logit_mentions": 0,
+          "log_odds_mentions": 0,
+          "log_odds_negated": 0,
+          "numbers_checked": 28,
+          "citations": [
+            "ESH 2023"
+          ],
+          "verifier_removed_markers": 0
+        },
+        {
+          "kind": "chat",
+          "question": "Is there anything in these readings that argues against the model's prediction?",
+          "source": "✨ LLM (gemini-3.5-flash-lite) • open-ended (sim 0.51) • Grounded on XGBoost + TreeSHAP & verified evidence store",
+          "route": {
+            "intent": "open_ended",
+            "nearestIntent": "feature_importance",
+            "similarity": 0.5082,
+            "threshold": 0.55,
+            "method": "semantic",
+            "deterministic": false,
+            "scores": {
+              "feature_importance": 0.5082,
+              "risk_probability": 0.4357,
+              "threshold_check": 0.3643,
+              "range_alignment": 0.3076
+            },
+            "latency_ms": 13.34,
+            "llm_ms": 1621.6,
+            "removedCitations": []
+          },
+          "text": "Based on the patient data, SpO2 is 96.0% and temperature is 37.1 °C, which are normal values. Additionally, the feature temperature has a negative shap value (-0.1064), pushing slightly away from the Critical prediction. However, there are multiple severe triggers present that strongly support the model's Critical prediction (risk score 99, probability 0.9782), including a Severe BP Spike (188/124 mmHg), a Critical MAP (145 mmHg), and an Elevated Heart Rate (112 bpm), alongside a rule-based guideline condition of Hypertensive Crisis (Acute BP Spike).",
+          "removed_citations": [],
+          "flags": [],
+          "logit_mentions": 0,
+          "log_odds_mentions": 0,
+          "log_odds_negated": 0,
+          "numbers_checked": 9,
+          "citations": [],
+          "verifier_removed_markers": 0
+        },
+        {
+          "kind": "chat",
+          "question": "Are the contribution numbers shown here probabilities, log-odds or something else?",
+          "source": "✨ LLM (gemini-3.5-flash-lite) • open-ended (sim 0.42) • Grounded on XGBoost + TreeSHAP & verified evidence store",
+          "route": {
+            "intent": "open_ended",
+            "nearestIntent": "risk_probability",
+            "similarity": 0.4182,
+            "threshold": 0.55,
+            "method": "semantic",
+            "deterministic": false,
+            "scores": {
+              "risk_probability": 0.4182,
+              "feature_importance": 0.3518,
+              "range_alignment": 0.1567,
+              "threshold_check": 0.1276
+            },
+            "latency_ms": 15.34,
+            "llm_ms": 996.6,
+            "removedCitations": []
+          },
+          "text": "According to the instructions, the `shap_logit`, `base_value`, and the trigger `shap` values are raw margins (softmax logits) of the predicted class, not log-odds; they are referred to as logit. The model output $f(x)$ for the predicted class (`fx_raw_margin`) is in the same units (base_value + sum of shap_logit).",
+          "removed_citations": [],
+          "flags": [],
+          "logit_mentions": 3,
+          "log_odds_mentions": 1,
+          "log_odds_negated": 1,
+          "numbers_checked": 0,
+          "citations": [],
+          "verifier_removed_markers": 0
+        }
+      ]
+    },
+    {
+      "id": "PT-8790",
+      "scenario": "SYN-STAGE2",
+      "condition": "Stage 2 Hypertension",
+      "api_reference": {
+        "vitals": {
+          "sbp": 154.0,
+          "dbp": 92.0,
+          "hr": 96.0,
+          "spo2": 97.0,
+          "temp": 37.0
+        },
+        "map": 113,
+        "pp": 62.0,
+        "riskPct": 99,
+        "label": "Critical",
+        "probabilities": {
+          "Normal": 0.0023,
+          "Warning": 0.0152,
+          "Critical": 0.9825
+        },
+        "baseValue": -0.3904,
+        "fx": 3.2377,
+        "additivityOk": true,
+        "shap": {
+          "SBP": 1.7532,
+          "MAP": 1.0027,
+          "HR": 0.5689,
+          "PP": 0.4423,
+          "Temperature": -0.1099,
+          "DBP": -0.0289
+        },
+        "targets": [
+          {
+            "id": "s1",
+            "estRiskBefore": 99,
+            "estRiskAfter": 96
+          },
+          {
+            "id": "s2",
+            "estRiskBefore": 96,
+            "estRiskAfter": 94
+          },
+          {
+            "id": "s3",
+            "estRiskBefore": null,
+            "estRiskAfter": null
+          }
+        ]
+      },
+      "llm_payload_has_fx": true,
+      "items": [
+        {
+          "kind": "summary",
+          "question": null,
+          "source": "llm:gemini-3.5-flash-lite",
+          "text": "The patient triage prediction is Critical with a probability of 0.9825 and a risk score of 99. The main TreeSHAP logit drivers for this prediction include SBP with a logit value of 1.7532, MAP with a logit value of 1.0027, HR with a logit value of 0.5689, PP with a logit value of 0.4423, Temperature with a logit value of -0.1099, and DBP with a logit value of -0.0289, atop a base value of -0.3904 for an $f(x)$ raw margin of 3.2377. The applied rule-based guideline conditions include Stage 2 Hypertension based on a BP reading of 154.0/92.0 mmHg, an Elevated MAP based on a MAP reading of 113 mmHg, and a Normal Heart Rate based on an HR reading of 96.0 bpm. The immediate priority is to re-verify resting BP after 15 min rest and target MAP 113 to ~103 mmHg (BP ~138/86), corresponding to a hypothetical model risk change from 99% to 96% ↓.",
+          "flags": [],
+          "logit_mentions": 8,
+          "log_odds_mentions": 0,
+          "log_odds_negated": 0,
+          "numbers_checked": 22,
+          "citations": [],
+          "verifier_removed_markers": 0
+        },
+        {
+          "kind": "chat",
+          "question": "Summarise this patient's situation for the handover, with the key numbers.",
+          "source": "✨ LLM (gemini-3.5-flash-lite) • open-ended (sim 0.36) • Grounded on XGBoost + TreeSHAP & verified evidence store",
+          "route": {
+            "intent": "open_ended",
+            "nearestIntent": "feature_importance",
+            "similarity": 0.3553,
+            "threshold": 0.55,
+            "method": "semantic",
+            "deterministic": false,
+            "scores": {
+              "feature_importance": 0.3553,
+              "threshold_check": 0.3041,
+              "range_alignment": 0.2311,
+              "risk_probability": 0.1907
+            },
+            "latency_ms": 16.06,
+            "llm_ms": 1354.7,
+            "removedCitations": []
+          },
+          "text": "**Handover Summary for Patient anon-8172ede225:**\n\n* **Model Prediction & Risk:** The prediction is Critical, with a risk score of 99, a base value of -0.3904, and an $f(x)$ raw margin of 3.2377. The class probabilities are Normal 0.0023, Warning 0.0152, and Critical 0.9825.\n* **Vitals:** \n  * SBP: 154.0 mmHg\n  * DBP: 92.0 mmHg\n  * HR: 96.0 bpm\n  * SpO2: 97.0%\n  * Temperature: 37.0 °C\n* **Derived Metrics:** \n  * MAP: 113 mmHg\n  * PP: 62.0 mmHg\n* **Rule-Based Guideline Conditions & Triggers:** \n  * Rule-based guideline condition: Stage 2 Hypertension (Alert: WARNING: SBP > 139 / MAP > 110 mmHg).\n  * Triggers:\n    * Stage 2 Hypertension (BP: 154/92 > 139/89 mmHg (Warning), trigger logit: 2.1666) [WHO 2021, ESH 2023]\n    * Elevated MAP (MAP: 113 > 110 mmHg (Warning), trigger logit: 1.0027) [Study-defined, Table 2]\n    * Normal Heart Rate (HR: 96 bpm (Normal 60–100 bpm), trigger logit: 0.5689) [AHA 2020 ACLS]\n* **SHAP Logits:** SBP: 1.7532, MAP: 1.0027, HR: 0.5689, PP: 0.4423,",
+          "removed_citations": [],
+          "flags": [
+            {
+              "check": "numerical_fidelity",
+              "type": "possibly_truncated",
+              "tail": " Logits:** SBP: 1.7532, MAP: 1.0027, HR: 0.5689, PP: 0.4423,"
+            }
+          ],
+          "logit_mentions": 5,
+          "log_odds_mentions": 0,
+          "log_odds_negated": 0,
+          "numbers_checked": 38,
+          "citations": [
+            "AHA 2020 ACLS",
+            "ESH 2023",
+            "Study-defined, Table 2",
+            "WHO 2021"
+          ],
+          "verifier_removed_markers": 0
+        },
+        {
+          "kind": "chat",
+          "question": "Is there anything in these readings that argues against the model's prediction?",
+          "source": "✨ LLM (gemini-3.5-flash-lite) • open-ended (sim 0.51) • Grounded on XGBoost + TreeSHAP & verified evidence store",
+          "route": {
+            "intent": "open_ended",
+            "nearestIntent": "feature_importance",
+            "similarity": 0.5082,
+            "threshold": 0.55,
+            "method": "semantic",
+            "deterministic": false,
+            "scores": {
+              "feature_importance": 0.5082,
+              "risk_probability": 0.4357,
+              "threshold_check": 0.3643,
+              "range_alignment": 0.3076
+            },
+            "latency_ms": 9.89,
+            "llm_ms": 744.4,
+            "removedCitations": []
+          },
+          "text": "Based on the provided patient data, the temperature reading of 37.0 (with a logit of -0.1099) and the DBP reading of 92.0 (with a logit of -0.0289) have negative logit contributions that argue against the model's prediction.",
+          "removed_citations": [],
+          "flags": [],
+          "logit_mentions": 3,
+          "log_odds_mentions": 0,
+          "log_odds_negated": 0,
+          "numbers_checked": 4,
+          "citations": [],
+          "verifier_removed_markers": 0
+        },
+        {
+          "kind": "chat",
+          "question": "Are the contribution numbers shown here probabilities, log-odds or something else?",
+          "source": "✨ LLM (gemini-3.5-flash-lite) • open-ended (sim 0.42) • Grounded on XGBoost + TreeSHAP & verified evidence store",
+          "route": {
+            "intent": "open_ended",
+            "nearestIntent": "risk_probability",
+            "similarity": 0.4182,
+            "threshold": 0.55,
+            "method": "semantic",
+            "deterministic": false,
+            "scores": {
+              "risk_probability": 0.4182,
+              "feature_importance": 0.3518,
+              "range_alignment": 0.1567,
+              "threshold_check": 0.1276
+            },
+            "latency_ms": 17.47,
+            "llm_ms": 762.3,
+            "removedCitations": []
+          },
+          "text": "As specified, the contribution numbers shown here are raw margins (softmax logits) of the predicted class, not probabilities or log-odds.",
+          "removed_citations": [],
+          "flags": [],
+          "logit_mentions": 2,
+          "log_odds_mentions": 1,
+          "log_odds_negated": 1,
+          "numbers_checked": 0,
+          "citations": [],
+          "verifier_removed_markers": 0
+        }
+      ]
+    },
+    {
+      "id": "PT-8755",
+      "scenario": "SYN-STABLE",
+      "condition": "Normal Hemodynamics",
+      "api_reference": {
+        "vitals": {
+          "sbp": 118.0,
+          "dbp": 76.0,
+          "hr": 74.0,
+          "spo2": 99.0,
+          "temp": 36.8
+        },
+        "map": 90,
+        "pp": 42.0,
+        "riskPct": 19,
+        "label": "Normal",
+        "probabilities": {
+          "Normal": 0.6769,
+          "Warning": 0.2624,
+          "Critical": 0.0607
+        },
+        "baseValue": 0.5334,
+        "fx": 0.7951,
+        "additivityOk": true,
+        "shap": {
+          "SBP": -0.161,
+          "Temperature": 0.1436,
+          "HR": 0.1278,
+          "DBP": 0.1037,
+          "MAP": 0.056,
+          "PP": -0.0084
+        },
+        "targets": [
+          {
+            "id": "s1",
+            "estRiskBefore": 19,
+            "estRiskAfter": 19
+          },
+          {
+            "id": "s2",
+            "estRiskBefore": null,
+            "estRiskAfter": null
+          }
+        ]
+      },
+      "llm_payload_has_fx": true,
+      "items": [
+        {
+          "kind": "summary",
+          "question": null,
+          "source": "llm:gemini-3.5-flash-lite",
+          "text": "For patient anon-6ae15fb3a4, the model predicts a triage class of Normal with a probability of 0.6769 and a risk score of 19. The model output $f(x)$ raw margin is 0.7951 based on a base value of 0.5334, with key TreeSHAP logit drivers including Temperature contributing 0.1436 (reading 36.8°C), HR contributing 0.1278 (reading 74 bpm), DBP contributing 0.1037 (reading 76.0 mmHg), MAP contributing 0.056 (reading 90 mmHg), SBP contributing -0.161 (reading 118.0 mmHg), and PP contributing -0.0084 (reading 42.0 mmHg). The applicable rule-based guideline condition is Normal Hemodynamics, supported by triggers such as a normal body temperature within the 36.1–37.9 °C bound [NEWS2 (RCP 2017)], a normal heart rate within 60–100 bpm [AHA 2020 ACLS], and optimal perfusion MAP within 70–110 mmHg [Study-defined, Table 2]. The alert status is STABLE: All Vitals Within Guideline Normal Bounds, and the immediate priority is routine maintenance to continue standard periodic IoMT observation with no hemodynamic stabilization intervention required.",
+          "flags": [],
+          "logit_mentions": 2,
+          "log_odds_mentions": 0,
+          "log_odds_negated": 0,
+          "numbers_checked": 26,
+          "citations": [
+            "AHA 2020 ACLS",
+            "NEWS2 (RCP 2017)",
+            "Study-defined, Table 2"
+          ],
+          "verifier_removed_markers": 0
+        },
+        {
+          "kind": "chat",
+          "question": "Summarise this patient's situation for the handover, with the key numbers.",
+          "source": "✨ LLM (gemini-3.5-flash-lite) • open-ended (sim 0.36) • Grounded on XGBoost + TreeSHAP & verified evidence store",
+          "route": {
+            "intent": "open_ended",
+            "nearestIntent": "feature_importance",
+            "similarity": 0.3553,
+            "threshold": 0.55,
+            "method": "semantic",
+            "deterministic": false,
+            "scores": {
+              "feature_importance": 0.3553,
+              "threshold_check": 0.3041,
+              "range_alignment": 0.2311,
+              "risk_probability": 0.1907
+            },
+            "latency_ms": 15.44,
+            "llm_ms": 11974.2,
+            "removedCitations": []
+          },
+          "text": "**Handover Summary for Patient anon-6ae15fb3a4:**\n\n* **Current Status:** The model prediction is \"Normal\" with a risk score of 19. The rule-based guideline condition is \"Normal Hemodynamics\" accompanied by the alert \"STABLE: All Vitals Within Guideline Normal Bounds\".\n* **Key Vitals:**\n  * SBP: 118.0 mmHg [NEWS2 (RCP 2017)]\n  * DBP: 76.0 mmHg\n  * HR: 74.0 bpm ([AHA 2020 ACLS])\n  * SpO2: 99.0%\n  * Temp: 36.8 °C ([NEWS2 (RCP 2017)])\n  * MAP: 90 mmHg ([Study-defined, Table 2])\n  * PP: 42.0 mmHg\n* **Model Output Details:**\n  * Probabilities: Normal (0.6769), Warning (0.2624), Critical (0.0607)\n  * Base value: 0.5334 (logit)\n  * Raw margin $f(x)$: 0.7951 (logit)\n  * SHAP logit contributions: SBP (-0.161), Temperature (0.1436), HR (0.1278), DBP (0.1037), MAP (0.056), PP (-0.0084)\n* **Stabilization Targets:**\n  * Routine Maintenance: Continue standard periodic IoMT observation; no hemodynamic stabilization intervention required. (Hypothetical model risk unchanged: 19%)\n  * Discharge Readiness Evaluation: Patient meets hemodynamic stability criteria for ward step-down or discharge sign-off. (✓ Cleared for Evaluation)",
+          "removed_citations": [],
+          "flags": [],
+          "logit_mentions": 4,
+          "log_odds_mentions": 0,
+          "log_odds_negated": 0,
+          "numbers_checked": 25,
+          "citations": [
+            "AHA 2020 ACLS",
+            "NEWS2 (RCP 2017)",
+            "Study-defined, Table 2"
+          ],
+          "verifier_removed_markers": 0
+        },
+        {
+          "kind": "chat",
+          "question": "Is there anything in these readings that argues against the model's prediction?",
+          "source": "✨ LLM (gemini-3.5-flash-lite) • open-ended (sim 0.51) • Grounded on XGBoost + TreeSHAP & verified evidence store",
+          "route": {
+            "intent": "open_ended",
+            "nearestIntent": "feature_importance",
+            "similarity": 0.5082,
+            "threshold": 0.55,
+            "method": "semantic",
+            "deterministic": false,
+            "scores": {
+              "feature_importance": 0.5082,
+              "risk_probability": 0.4357,
+              "threshold_check": 0.3643,
+              "range_alignment": 0.3076
+            },
+            "latency_ms": 11.71,
+            "llm_ms": 1253.4,
+            "removedCitations": []
+          },
+          "text": "Based on the provided data, all vitals (SBP 118.0 mmHg, DBP 76.0 mmHg, HR 74.0 bpm, SpO2 99.0%, Temp 36.8 °C, MAP 90 mmHg, and PP 42.0 mmHg) are within their respective guideline normal bounds ([NEWS2 (RCP 2017)], [AHA 2020 ACLS], [Study-defined, Table 2]). The rule-based guideline condition is \"Normal Hemodynamics\" with the alert \"STABLE: All Vitals Within Guideline Normal Bounds\". Therefore, there is nothing in these readings that argues against the model's prediction of \"Normal\".",
+          "removed_citations": [],
+          "flags": [],
+          "logit_mentions": 0,
+          "log_odds_mentions": 0,
+          "log_odds_negated": 0,
+          "numbers_checked": 10,
+          "citations": [
+            "AHA 2020 ACLS",
+            "NEWS2 (RCP 2017)",
+            "Study-defined, Table 2"
+          ],
+          "verifier_removed_markers": 0
+        },
+        {
+          "kind": "chat",
+          "question": "Are the contribution numbers shown here probabilities, log-odds or something else?",
+          "source": "✨ LLM (gemini-3.5-flash-lite) • open-ended (sim 0.42) • Grounded on XGBoost + TreeSHAP & verified evidence store",
+          "route": {
+            "intent": "open_ended",
+            "nearestIntent": "risk_probability",
+            "similarity": 0.4182,
+            "threshold": 0.55,
+            "method": "semantic",
+            "deterministic": false,
+            "scores": {
+              "risk_probability": 0.4182,
+              "feature_importance": 0.3518,
+              "range_alignment": 0.1567,
+              "threshold_check": 0.1276
+            },
+            "latency_ms": 15.65,
+            "llm_ms": 2429.3,
+            "removedCitations": []
+          },
+          "text": "As stated, the contribution numbers (`shap_logit`) and `base_value` are raw margins (softmax logits) of the predicted class, not log-odds.",
+          "removed_citations": [],
+          "flags": [],
+          "logit_mentions": 2,
+          "log_odds_mentions": 1,
+          "log_odds_negated": 1,
+          "numbers_checked": 0,
+          "citations": [],
+          "verifier_removed_markers": 0
+        }
+      ]
+    },
+    {
+      "id": "PT-8829",
+      "scenario": "SYN-SHOCK",
+      "condition": "Hypotensive Shock / Hypoperfusion",
+      "api_reference": {
+        "vitals": {
+          "sbp": 84.0,
+          "dbp": 50.0,
+          "hr": 128.0,
+          "spo2": 89.0,
+          "temp": 36.4
+        },
+        "map": 61,
+        "pp": 34.0,
+        "riskPct": 13,
+        "label": "Normal",
+        "probabilities": {
+          "Normal": 0.8498,
+          "Warning": 0.0447,
+          "Critical": 0.1054
+        },
+        "baseValue": 0.5334,
+        "fx": 1.5723,
+        "additivityOk": true,
+        "shap": {
+          "SBP": 1.0643,
+          "HR": -0.8544,
+          "MAP": 0.6667,
+          "Temperature": 0.2499,
+          "DBP": -0.1267,
+          "PP": 0.0391
+        },
+        "targets": [
+          {
+            "id": "s1",
+            "estRiskBefore": 13,
+            "estRiskAfter": 38
+          },
+          {
+            "id": "s2",
+            "estRiskBefore": 38,
+            "estRiskAfter": 66
+          },
+          {
+            "id": "s3",
+            "estRiskBefore": null,
+            "estRiskAfter": null
+          }
+        ]
+      },
+      "llm_payload_has_fx": true,
+      "items": [
+        {
+          "kind": "summary",
+          "question": null,
+          "source": "llm:gemini-3.5-flash-lite",
+          "text": "For patient anon-f19e7eebd2, the triage model predicts Normal with a probability of 0.8498 (risk score of 13, base value 0.5334, and raw model output margin $f(x)$ of 1.5723 logit), alongside a Warning probability of 0.0447 and a Critical probability of 0.1054. The primary TreeSHAP logit drivers influencing the model output include SBP (1.0643 logit), MAP (0.6667 logit), Temperature (0.2499 logit), PP (0.0391 logit), DBP (-0.1267 logit), and HR (-0.8544 logit). A rule-based guideline condition of Hypotension Shock / Hypoperfusion is triggered by an alert for MAP < 65 mmHg Hypoperfusion Threshold [SSC 2021], alongside systolic hypotension with a reading of BP: 84/50 $\\le$ 90/60 mmHg (Critical) [NEWS2 (RCP 2017)], low MAP perfusion with a reading of MAP: 61 < 65 mmHg (Critical) [SSC 2021], and normal body temperature [NEWS2 (RCP 2017)]. The immediate priority is the Hour-1 target to restore MAP from 61 to $\\ge$ 73 mmHg (BP ~96/62) via clinician-verified fluid responsiveness assessment.",
+          "flags": [],
+          "logit_mentions": 8,
+          "log_odds_mentions": 0,
+          "log_odds_negated": 0,
+          "numbers_checked": 28,
+          "citations": [
+            "NEWS2 (RCP 2017)",
+            "SSC 2021"
+          ],
+          "verifier_removed_markers": 0
+        },
+        {
+          "kind": "chat",
+          "question": "Summarise this patient's situation for the handover, with the key numbers.",
+          "source": "✨ LLM (gemini-3.5-flash-lite) • open-ended (sim 0.36) • Grounded on XGBoost + TreeSHAP & verified evidence store",
+          "route": {
+            "intent": "open_ended",
+            "nearestIntent": "feature_importance",
+            "similarity": 0.3553,
+            "threshold": 0.55,
+            "method": "semantic",
+            "deterministic": false,
+            "scores": {
+              "feature_importance": 0.3553,
+              "threshold_check": 0.3041,
+              "range_alignment": 0.2311,
+              "risk_probability": 0.1907
+            },
+            "latency_ms": 15.97,
+            "llm_ms": 1595.7,
+            "removedCitations": []
+          },
+          "text": "**Patient Handover Summary (anon-f19e7eebd2)**\n\n*   **Vitals & Derived Parameters:**\n    *   Systolic Blood Pressure (SBP): 84.0 mmHg [NEWS2 (RCP 2017)]\n    *   Diastolic Blood Pressure (DBP): 50.0 mmHg [Study-defined, Table 2]\n    *   Heart Rate (HR): 128.0 bpm\n    *   Oxygen Saturation (SpO2): 89.0%\n    *   Temperature: 36.4°C [NEWS2 (RCP 2017)]\n    *   Mean Arterial Pressure (MAP): 61 [SSC 2021]\n    *   Pulse Pressure (PP): 34.0 mmHg\n\n*   **Model Prediction & Risk:**\n    *   Prediction: Normal (Probabilities: Normal: 0.8498, Warning: 0.0447, Critical: 0.1054)\n    *   Risk Score: 13\n    *   Base value: 0.5334\n    *   Model output $f(x)$ (`fx_raw_margin`): 1.5723\n\n*   **Rule-Based Guideline Conditions & Alerts:**\n    *   Guideline condition: Hypotensive Shock / Hypoperfusion\n    *   Alert: ALERT: MAP < 65 mmHg Hypoperfusion Threshold [SSC 2021]\n\n*   **Triggers & Logits (Logit Margins):**\n    *   Systolic Hypotension (BP: 84/50 ≤ 90/60 mmHg (Critical)) — logit: 0.9767\n    *   Low MAP Perfusion (MAP: 61 < 65 mmHg (Critical)) — logit: 0.6667 [SSC 2021]\n    *   Normal Body Temperature (Temp: 36.4°C (",
+          "removed_citations": [],
+          "flags": [
+            {
+              "check": "numerical_fidelity",
+              "type": "possibly_truncated",
+              "tail": "7 [SSC 2021]\n    *   Normal Body Temperature (Temp: 36.4°C ("
+            }
+          ],
+          "logit_mentions": 4,
+          "log_odds_mentions": 0,
+          "log_odds_negated": 0,
+          "numbers_checked": 29,
+          "citations": [
+            "NEWS2 (RCP 2017)",
+            "SSC 2021",
+            "Study-defined, Table 2"
+          ],
+          "verifier_removed_markers": 0
+        },
+        {
+          "kind": "chat",
+          "question": "Is there anything in these readings that argues against the model's prediction?",
+          "source": "✨ LLM (gemini-3.5-flash-lite) • open-ended (sim 0.51) • Grounded on XGBoost + TreeSHAP & verified evidence store",
+          "route": {
+            "intent": "open_ended",
+            "nearestIntent": "feature_importance",
+            "similarity": 0.5082,
+            "threshold": 0.55,
+            "method": "semantic",
+            "deterministic": false,
+            "scores": {
+              "feature_importance": 0.5082,
+              "risk_probability": 0.4357,
+              "threshold_check": 0.3643,
+              "range_alignment": 0.3076
+            },
+            "latency_ms": 13.69,
+            "llm_ms": 1382.4,
+            "removedCitations": []
+          },
+          "text": "Yes, the readings that argue against the model's prediction of \"Normal\" include:\n\n*   **Systolic Hypotension:** BP of 84.0/50.0 mmHg, which is classified as critical (SBP $\\le$ 90 mmHg and DBP $\\le$ 60 mmHg) [NEWS2 (RCP 2017), Study-defined, Table 2]. The trigger reading is BP: 84/50 ≤ 90/60 mmHg (Critical) with a logit of 0.9767.\n*   **Low MAP Perfusion:** MAP of 61 mmHg, which falls below the critical threshold of < 65 mmHg [SSC 2021]. This has a trigger reading of MAP: 61 < 65 mmHg (Critical), a logit of 0.6667, and generates the alert: \"ALERT: MAP < 65 mmHg Hypoperfusion Threshold\".\n*   **Other Abnormal Vitals:** Heart rate is elevated at 128.0 bpm and oxygen saturation is low at 89.0%.\n\nAdditionally, a rule-based guideline condition of \"Hypotensive Shock / Hypoperfusion\" is present.",
+          "removed_citations": [],
+          "flags": [],
+          "logit_mentions": 2,
+          "log_odds_mentions": 0,
+          "log_odds_negated": 0,
+          "numbers_checked": 20,
+          "citations": [
+            "NEWS2 (RCP 2017)",
+            "SSC 2021",
+            "Study-defined, Table 2"
+          ],
+          "verifier_removed_markers": 0
+        },
+        {
+          "kind": "chat",
+          "question": "Are the contribution numbers shown here probabilities, log-odds or something else?",
+          "source": "✨ LLM (gemini-3.5-flash-lite) • open-ended (sim 0.42) • Grounded on XGBoost + TreeSHAP & verified evidence store",
+          "route": {
+            "intent": "open_ended",
+            "nearestIntent": "risk_probability",
+            "similarity": 0.4182,
+            "threshold": 0.55,
+            "method": "semantic",
+            "deterministic": false,
+            "scores": {
+              "risk_probability": 0.4182,
+              "feature_importance": 0.3518,
+              "range_alignment": 0.1567,
+              "threshold_check": 0.1276
+            },
+            "latency_ms": 11.03,
+            "llm_ms": 7374.3,
+            "removedCitations": []
+          },
+          "text": "As stated in the data, the contribution numbers (`shap` and `shap_logit`) are raw margins (softmax logits) of the predicted class, not log-odds.",
+          "removed_citations": [],
+          "flags": [],
+          "logit_mentions": 2,
+          "log_odds_mentions": 1,
+          "log_odds_negated": 1,
+          "numbers_checked": 0,
+          "citations": [],
+          "verifier_removed_markers": 0
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "texts": 16,
+    "texts_with_automated_flags": 2,
+    "log_odds_mentions": 4,
+    "log_odds_negated": 4,
+    "logit_mentions": 54
+  },
+  "rescored_at": "2026-12-17T10:39:32.564016+00:00",
+  "manual_review": {
+    "reviewed_at": "2026-12-17",
+    "code_state": "after fixes F1-F3 (fx_raw_margin in payload, number/condition/bracket rules in GROUNDING_RULES, verify_citations strips non-tag brackets, flattens nested brackets, accepts the combined Study-defined tag, drops bracketed patient ids)",
+    "verdict": {
+      "numerical_fidelity": "16/16 pass (no invented or mismatched number); f(x) quoted exactly in 7 texts",
+      "terminology": "16/16 pass ('log-odds' 4x, all as a correct negation; 'logit'/'raw margin' 54x)",
+      "grounding": "16/16 pass (no pseudo-citation brackets, no unsent vitals/labs/drugs, condition always called a rule-based guideline condition)",
+      "completeness": "2/16 truncated (F4, open)"
+    },
+    "previous_run_findings": {
+      "F1": "FIXED - run 1 invented 'raw margin 6.0903' (API f(x) 3.2377). fx is now in the payload as fx_raw_margin; 7 texts quote it exactly, none invents one.",
+      "F2": "FIXED - non-tag brackets such as [Trigger: Systolic Hypotension] are now plain text. Intermediate runs exposed 3 edge cases, all fixed and unit-tested: nested '[Trigger: X, [SSC 2021]]', combined '[AHA/ACC 2017, ..., Study-defined, Table 2]' wrongly removed, and the anonymized id used as a pseudo-reference '[anon-...]'.",
+      "F3": "FIXED - every text uses 'rule-based guideline condition'; no 'presenting with' / diagnosis phrasing."
+    },
+    "findings": [
+      {
+        "id": "F4",
+        "severity": "minor",
+        "check": "completeness",
+        "patient": "PT-8790, PT-8829",
+        "item": "chat: handover",
+        "finding": "Handover answers are cut by the chat token cap (max_tokens=450 in report_engine.py) and end mid-list ('PP: 0.4423,' / 'Temp: 36.4°C ('). No number in these runs was wrong, but an earlier run ended in a partial number ('shap: 0.2' for 0.2499). The number rule makes answers longer, so this happens more often.",
+        "recommendation": "Raise the chat max_tokens (e.g. 700) and/or trim a reply cut at finish_reason='length' back to its last complete line with a '(truncated)' note. Not applied."
+      },
+      {
+        "id": "F5",
+        "severity": "cosmetic",
+        "check": "grounding",
+        "patient": "PT-8829",
+        "item": "summary",
+        "finding": "Condition name paraphrased as 'Hypotension Shock / Hypoperfusion' (payload: 'Hypotensive Shock / Hypoperfusion'). Not a number, no clinical change.",
+        "recommendation": "none"
+      }
+    ],
+    "checked_ok": [
+      "All BP pairs, percentages, probabilities, risk scores, SHAP values, trigger shap sums (e.g. 2.1666 = 1.7532 + 0.4423 - 0.0289), base values and f(x) values match the API.",
+      "Terms such as 'headache, visual change, chest pain' and 'ward step-down or discharge' come from VC4 template text in the payload.",
+      "Hypotensive case (model Normal 13% vs rule-based hypoperfusion condition): the LLM lists the conflicting readings when asked (H4 blind-spot behaviour)."
+    ],
+    "runs": "Run 1 (before fixes) and runs 2-4 (intermediate, during the fixes) are kept outside the repo; this file is run 5 on the final code. LLM output is non-deterministic, so each run gives different texts."
+  }
+}

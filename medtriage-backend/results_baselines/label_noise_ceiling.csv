@@ -1,0 +1,8 @@
+scope,grouping,n_records,n_groups,conflicting_groups,records_in_conflicting_groups,ceiling_accuracy,irreducible_error_rate,records_unavoidably_misclassified,oracle_macro_f1,oracle_critical_recall_tie_severe,oracle_critical_recall_tie_less_severe
+whole_dataset,model inputs,451,159,54,275,0.765,0.235,106,0.728,0.8036,0.6786
+dev_pool_train_plus_validation,model inputs,398,135,48,249,0.7613,0.2387,95,0.7181,0.7849,0.6452
+train_split,model inputs,345,111,40,217,0.7623,0.2377,82,0.7213,0.7848,0.6329
+validation_split,model inputs,53,24,8,32,0.7547,0.2453,13,0.6928,0.7857,0.7143
+test_split,model inputs,53,24,6,26,0.7925,0.2075,11,0.7807,0.8947,0.8421
+whole_dataset,model inputs + Age + BS,451,415,35,71,0.9202,0.0798,36,0.9166,1.0,0.9018
+test_split,model inputs + Age + BS,53,51,2,4,0.9623,0.0377,2,0.9577,1.0,0.9474

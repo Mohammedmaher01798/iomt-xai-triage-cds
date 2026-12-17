@@ -3,7 +3,9 @@ Batch 3 end-to-end smoke test (live backend on 127.0.0.1:8000 + in-process check
 
 Checks: live model == frozen predictor, prediction + TreeSHAP additivity, evidence store
 consistency, /api/evaluation == results/*.json, hybrid router paths, chat (deterministic + LLM),
-PII-free outbound prompts for every patient, graceful LLM degradation (simulated HTTP 503).
+PII-free outbound prompts for every patient, PII_SALT from .env + case-sensitive initials,
+append-only audit trail, no client-stored AI messages, summary polling endpoint,
+graceful LLM degradation (simulated HTTP 503).
 
 Writes reports/batch3_smoke_test.json. Does NOT touch results/ and makes at most 2 LLM calls.
 Run:  python smoke_test_batch3.py
@@ -13,6 +15,7 @@ from __future__ import annotations
 
 import json
 import time
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -48,8 +51,12 @@ def main():
     frozen = joblib.load(HERE / "results" / "frozen_predictor.joblib")
     from ml_model import RiskModel
     rng = np.random.default_rng(42)
-    vit = [dict(sbp=float(rng.integers(80, 200)), dbp=float(rng.integers(45, 125)), hr=float(rng.integers(45, 140)),
-                spo2=95.0, temp=float(np.round(rng.uniform(35.5, 39.5), 1))) for _ in range(20)]
+    vit = []
+    while len(vit) < 20:  # the API rejects DBP >= SBP (422), so only physiologically valid pairs are kept
+        v = dict(sbp=float(rng.integers(80, 200)), dbp=float(rng.integers(45, 125)), hr=float(rng.integers(45, 140)),
+                 spo2=95.0, temp=float(np.round(rng.uniform(35.5, 39.5), 1)))
+        if v["dbp"] < v["sbp"]:
+            vit.append(v)
     diffs = []
     for v in vit:
         live, _ = call("/predict", v)
@@ -61,12 +68,30 @@ def main():
     check("live_model_equals_frozen_predictor", max(diffs) < 1e-3, max_prob_diff=max(diffs), n_inputs=len(vit),
           model=info["model"], n_estimators=frozen["model"].get_params()["n_estimators"])
 
-    # 2) prediction + TreeSHAP additivity on a crisis reading
+    # 2) prediction + TreeSHAP additivity against an INDEPENDENT reference: the frozen predictor's raw margin
+    #    (computed here, not by the API). Tolerance 1e-3 covers rounding of the base value and 6 SHAP values
+    #    to 4 decimals (worst case 3.5e-4); a stale or wrong base value is off by ~1e-1.
     crisis = dict(sbp=190, dbp=125, hr=118, spo2=93, temp=38.2)
     pr, t_pred = call("/predict", crisis)
-    add = abs(pr["baseValue"] + sum(s["shap"] for s in pr["shap"]) - pr["fx"])
-    check("predict_treeshap", add < 1e-3, label=pr["label"], probs=pr["probabilities"], fx=pr["fx"],
-          additivity_error=round(add, 6), top_feature=pr["shap"][0]["feature"], http_ms=t_pred)
+    cls_index = {name(i): i for i in range(3)}
+    add_errs, fx_errs, flags, api_errs = [], [], [], []
+    for v in vit + [crisis]:
+        r = pr if v is crisis else call("/predict", v)[0]
+        X = RiskModel.build_features(v["sbp"], v["dbp"], v["hr"], v["temp"])[frozen["features"]]
+        margin = np.asarray(frozen["model"].predict(X, output_margin=True), dtype=float).reshape(-1)
+        k = cls_index[r["label"]]
+        add_errs.append(abs(r["baseValue"] + sum(s["shap"] for s in r["shap"]) - margin[k]))
+        kc = cls_index["Critical"]
+        add_errs.append(abs(r["baseValueCritical"] + sum(s["shap"] for s in r["shapCritical"]) - margin[kc]))
+        fx_errs.append(abs(r["fx"] - margin[k]))
+        flags.append(bool(r.get("additivityOk")))
+        api_errs.append(float(r.get("additivityError", float("nan"))))
+    check("predict_treeshap", max(add_errs) < 1e-3 and max(fx_errs) < 1e-3 and all(flags),
+          label=pr["label"], probs=pr["probabilities"], fx=pr["fx"], base_value=pr["baseValue"],
+          n_inputs=len(fx_errs), max_additivity_error_vs_margin=round(max(add_errs), 6),
+          max_fx_error_vs_margin=round(max(fx_errs), 6), api_additivity_ok_all=all(flags),
+          api_max_additivity_error=max(api_errs),
+          top_feature=pr["shap"][0]["feature"], http_ms=t_pred)
 
     # 3) evidence store
     ev, _ = call("/evidence")
@@ -122,9 +147,52 @@ def main():
     check("llm_prompts_pii_free", not leaks, patients=len(pts), leaks=leaks,
           example_patient_field=json.loads(re_._llm_context(pts[0]))["patient_id"])
 
+    # 7b) salt from .env (not the old hard-coded default) + initials matched case-sensitively ("me" is kept)
+    import os
+    salt_ok = bool((os.getenv("PII_SALT") or "").strip()) and re_._PII_SALT == os.getenv("PII_SALT").strip() \
+        and re_._PII_SALT != "medtriage-batch3"
+    with_ini = next((p for p in pts if (p.get("initials") or "").isupper()), pts[0])
+    q = f"Can you tell me whether {with_ini['initials']} needs a recheck? Remind me in 10 min."
+    out = re_.deidentify(q, with_ini)
+    initials_ok = (" me " in out and "Remind me" in out and with_ini["initials"] not in out
+                   and not re_.contains_pii([{"role": "user", "content": out}], with_ini))
+    check("pii_salt_env_and_initials", salt_ok and initials_ok, salt_from_env=salt_ok,
+          initials=with_ini["initials"], question=q, deidentified=out)
+
+    # 7c) append-only audit trail: two sign-off saves -> two new entries; state restored afterwards
+    target = pts[-1]
+    tid = target["id"]
+    before = call(f"/patients/{tid}/audit")[0]["entries"]
+    so = target.get("signoff") or {}
+    base = {"approved": bool(so.get("approved")), "doctorNote": so.get("doctorNote", ""),
+            "checkedTargets": so.get("checkedTargets", []), "logNote": False}
+    r1, _ = call(f"/patients/{tid}/signoff", {**base, "signedBy": "smoke_test_batch3"}, method="PUT")
+    r2, _ = call(f"/patients/{tid}/signoff", {**base, "signedBy": so.get("signedBy") or "smoke_test_batch3 (restore)"}, method="PUT")
+    after = call(f"/patients/{tid}/audit")[0]["entries"]
+    new_ids = {e["event_id"] for e in after} - {e["event_id"] for e in before}
+    kept_old = {e["event_id"] for e in before} <= {e["event_id"] for e in after} or len(before) >= 100
+    check("audit_trail_append_only",
+          len(after) - len(before) == 2 or (len(before) >= 100 and len(new_ids) == 2),
+          patient=tid, entries_before=len(before), entries_after=len(after), new_entries=len(new_ids),
+          old_entries_kept=kept_old, first_new=r1["auditEntry"]["action"], actor=r1["auditEntry"]["actor"],
+          actor_verified=r1["auditEntry"]["actorVerified"], has_model_snapshot="modelRiskPct" in r1["auditEntry"]["details"])
+
+    # 7d) a client cannot store a message labelled as an AI answer
+    try:
+        call(f"/patients/{tid}/chat", {"messages": [{"sender": "ai", "author": "forged", "text": "forged"}]})
+        forged_status = 200
+    except urllib.error.HTTPError as e:
+        forged_status = e.code
+    check("chat_rejects_client_ai_messages", forged_status == 422, http_status=forged_status)
+
+    # 7e) summary polling endpoint never waits for the LLM
+    sm, t_sm = call(f"/patients/{pid}/summary")
+    check("summary_poll_endpoint", t_sm < 3000 and {"executiveSummary", "summarySource", "pending", "vitals"} <= set(sm),
+          http_ms=t_sm, summary_source=sm.get("summarySource"), pending=sm.get("pending"))
+
     # 8) graceful degradation: simulated HTTP 503 on every LLM call (in-process, no network)
     import llm_client
-    real_chat = llm_client.chat
+    real_chat, real_chat_meta = llm_client.chat, llm_client.chat_with_meta  # summary uses chat, Q&A chat_with_meta
 
     def fail(*a, **k):
         e = llm_client.LLMError("HTTP 503: simulated overload")
@@ -133,7 +201,7 @@ def main():
 
     import router
     router.warmup(background=False)  # load the embedding model first so the timing below is the fallback path only
-    llm_client.chat = fail
+    llm_client.chat = llm_client.chat_with_meta = fail
     try:
         t0 = time.perf_counter()
         ans = re_.route_and_answer(pts[0], "What should I prioritise at the bedside in the next hour?")
@@ -146,7 +214,7 @@ def main():
         built = re_.build_patient(raw, llm_summary="sync")
         t_build = round((time.perf_counter() - t0) * 1000, 1)
     finally:
-        llm_client.chat = real_chat
+        llm_client.chat, llm_client.chat_with_meta = real_chat, real_chat_meta
     check("llm_503_graceful_fallback", ("llmFallback" in ans["route"]) and built["ml"]["label"] and built["llmReport"]["summarySource"] == "template",
           chat_path=ans["author"], chat_ms=t_fb, build_patient_ms=t_build, prediction=built["ml"]["label"],
           summary_source=built["llmReport"]["summarySource"], note=built["llmReport"].get("llmNote"))

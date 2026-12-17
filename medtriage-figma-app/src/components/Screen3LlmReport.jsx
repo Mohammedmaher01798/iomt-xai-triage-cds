@@ -20,6 +20,8 @@ const cleanLlmText = (s) =>
     : s
         .replace(/\$?\\geq?(?![a-zA-Z])\$?/g, '≥')
         .replace(/\$?\\leq?(?![a-zA-Z])\$?/g, '≤')
+        // short inline LaTeX the LLM sometimes writes, e.g. "$f(x)$" -> "f(x)" (display only)
+        .replace(/\$([^$\n]{1,24})\$/g, '$1')
         .replace(/\s*\[citation removed: not in verified store\]/g, '')
         // the LLM only ever sees a pseudonym (anon-<hash>); don't echo it back to the clinician
         .replace(/\b(P|p)atient anon-[0-9a-f]{10}\b/g, (_, p) => (p === 'P' ? 'The patient' : 'the patient'))
@@ -48,8 +50,36 @@ function validateVitals(draft) {
  * Pure view: everything shown here comes from the backend patient object
  * (GET /api/patients, PUT /vitals, POST /chat). No triage math in React.
  */
+// Readable labels for the append-only audit trail (medtriage-backend/main.py _audit)
+const AUDIT_LABELS = {
+  report_approved: 'Report approved',
+  note_added: 'Note added',
+  targets_checked: 'Targets checked/unchecked',
+  signoff_saved: 'Sign-off saved',
+  vitals_updated: 'Vitals updated',
+  vitals_reset: 'Vitals reset to scenario default',
+};
+
+const fmtTime = (iso) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString();
+};
+
+const auditDetail = (e) => {
+  const d = e.details || {};
+  if (e.action === 'vitals_updated' || e.action === 'vitals_reset') {
+    const v = (x = {}) => `${x.sbp}/${x.dbp} HR ${x.hr} SpO2 ${x.spo2} T ${x.temp}`;
+    return `${v(d.from)} → ${v(d.to)} • model: ${d.modelLabel} (${d.modelRiskPct}%)`;
+  }
+  const parts = [`model at sign-off: ${d.modelLabel} (${d.modelRiskPct}%)`];
+  if ((d.checkedTargets || []).length) parts.push(`targets: ${d.checkedTargets.map((t) => t.id).join(', ')}`);
+  if (d.note) parts.push(`note: "${d.note}"`);
+  return parts.join(' • ');
+};
+
 export default function Screen3LlmReport({
   patient,
+  actorName = 'Unidentified user',
   originalVitals,
   onUpdateVitals,
   onResetVitals,
@@ -172,7 +202,7 @@ export default function Screen3LlmReport({
           approved: signOffState === 'approved',
           doctorNote,
           checkedTargets: next.filter((t) => t.checked).map((t) => t.id),
-          signedBy: 'Dr. Ahmed Mansour',
+          signedBy: actorName,
         });
       }
       return next;
@@ -207,7 +237,7 @@ export default function Screen3LlmReport({
           approved: true,
           doctorNote: note,
           checkedTargets: checkedIds,
-          signedBy: 'Dr. Ahmed Mansour',
+          signedBy: actorName,
         },
         Boolean(note) // backend logs the note + audit reply in the chat
       );
@@ -411,12 +441,12 @@ In a deployment this would page the ICU rapid response team for ${patient.name} 
           <div className="bg-[#F0F9FF] border border-[#BAE6FD] rounded-[10px] px-[16px] py-[12px] flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-col gap-[3px]">
               <h2 className="font-bold text-[15px] text-[#0369A1]">
-                ✨ AI Clinical Diagnostic &amp; Triage Report (XGBoost + TreeSHAP
+                ✨ AI Triage Decision-Support Report (XGBoost + TreeSHAP
                 + Grounded LLM)
               </h2>
               <p className="font-normal text-[12px] text-[#475569]">
-                Synthesized from Simulated IoMT Telemetry, TreeSHAP Attributions
-                &amp; Verified AHA/ESC Evidence
+                Built from simulated IoMT telemetry, TreeSHAP attributions and a
+                pre-verified guideline evidence store. Not a diagnosis.
               </p>
             </div>
             <div className="bg-[#0284C7] px-[12px] py-[6px] rounded-full shrink-0">
@@ -430,10 +460,17 @@ In a deployment this would page the ICU rapid response team for ${patient.name} 
           <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-[16px] py-[12px] flex flex-col gap-[8px]">
             <h3 className="font-bold text-[12px] text-[#0F172A]">
               1. EXECUTIVE CLINICAL SUMMARY{' '}
-              <span className="font-semibold text-[10px] text-[#0369A1] bg-[#E0F2FE] px-[6px] py-[2px] rounded-[4px]">
+              <span
+                title={report.llmNote || ''}
+                className="font-semibold text-[10px] text-[#0369A1] bg-[#E0F2FE] px-[6px] py-[2px] rounded-[4px]"
+              >
                 {report.summarySource?.startsWith('llm:')
                   ? `✨ Written by LLM (${report.summarySource.slice(4)})`
-                  : 'Template (LLM not connected)'}
+                  : !patient.llmEnabled
+                  ? 'Template (LLM not connected)'
+                  : report.summaryPolling === false
+                  ? 'Template (LLM summary unavailable)'
+                  : 'Template • LLM summary pending…'}
               </span>
             </h3>
             <p className="font-normal text-[13px] leading-[19px] text-[#1E293B]">
@@ -472,8 +509,8 @@ In a deployment this would page the ICU rapid response team for ${patient.name} 
           {/* Section 2: Explainable AI / TreeSHAP Triggers + VC3 AI vs Guideline Range + [?] button */}
           <div className="flex flex-col gap-[8px]">
             <h3 className="font-bold text-[12px] text-[#B91C1C]">
-              2. WHY DID THE AI FLAG THIS PATIENT AS CRITICAL? (TreeSHAP
-              Attributions + AI vs. Guideline Range Alignment)
+              {`2. WHY DID THE MODEL PREDICT ${String(patient.ml?.label || 'THIS CLASS').toUpperCase()}? (TreeSHAP
+              Attributions + AI vs. Guideline Range Alignment)`}
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-[12px]">
@@ -525,8 +562,8 @@ In a deployment this would page the ICU rapid response team for ${patient.name} 
                     <span className="font-semibold text-[10px] text-[#B45309]">
                       {`🟨 ${trig.guidelineRange}`}
                     </span>
-                    <span className="font-bold text-[10px] text-[#047857]">
-                      {`✓ ${trig.omega}`}
+                    <span className="font-bold text-[10px] text-[#334155]">
+                      {trig.omega}
                     </span>
                     {(trig.aiRanges || []).map((r) => (
                       <span key={r.vital} className="font-normal text-[10px] text-[#475569]">
@@ -550,12 +587,17 @@ In a deployment this would page the ICU rapid response team for ${patient.name} 
           {/* Section 2b: Real XGBoost + TreeSHAP explanation (backend /api/predict) */}
           <ModelShapPanel ml={patient.ml} />
 
-          {/* Section 3: Stepwise Stabilization Targets (VC4) with Estimated Risk Reduction Badges */}
+          {/* Section 3 (VC4): rule-selected target templates, each re-scored by the model on hypothetical vitals */}
           <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-[16px] py-[12px] flex flex-col gap-[7px]">
             <h3 className="font-bold text-[12px] text-[#0F172A]">
-              3. LLM RECOMMENDED CLINICAL PROTOCOL — STEPWISE STABILIZATION
-              TARGETS (Requires Physician Approval)
+              3. RULE-BASED CLINICAL ACTION TARGETS (Requires Physician Approval)
             </h3>
+            <p className="font-normal text-[11px] leading-[15px] text-[#475569]">
+              Targets come from fixed templates selected by guideline thresholds, not from the model or the
+              LLM. Each badge is the model&apos;s risk for the step&apos;s <em>hypothetical</em> vitals, shown
+              exactly as returned: an increase (amber ↑) stays visible. These are what-if evaluations, not
+              predicted or guaranteed clinical improvements.
+            </p>
 
             {targets.map((t) => (
               <div
@@ -582,9 +624,16 @@ In a deployment this would page the ICU rapid response team for ${patient.name} 
                 </div>
 
                 <span
+                  title={
+                    t.riskIsHypothetical
+                      ? 'What-if: model risk for this step’s hypothetical vitals (rule-defined), not a predicted outcome'
+                      : ''
+                  }
                   className={`px-[10px] py-[4px] rounded-full font-bold text-[11px] shrink-0 border ${
                     t.badgeType === 'green'
                       ? 'bg-[#ECFDF5] text-[#047857] border-[#6EE7B7]'
+                      : t.badgeType === 'amber'
+                      ? 'bg-[#FFFBEB] text-[#B45309] border-[#FCD34D]'
                       : 'bg-[#F0F9FF] text-[#0369A1] border-[#BAE6FD]'
                   }`}
                 >
@@ -633,7 +682,9 @@ In a deployment this would page the ICU rapid response team for ${patient.name} 
                 msg.sender === 'doctor' ? (
                   <div
                     key={idx}
-                    className="bg-[#F1F5F9] rounded-[10px] px-[14px] py-[10px] flex flex-col gap-1"
+                    className={`rounded-[10px] px-[14px] py-[10px] flex flex-col gap-1 ${
+                      msg.generated ? 'bg-white border border-dashed border-[#CBD5E1]' : 'bg-[#F1F5F9]'
+                    }`}
                   >
                     <span className="font-bold text-[11px] text-[#475569]">
                       {msg.author}
@@ -697,7 +748,8 @@ In a deployment this would page the ICU rapid response team for ${patient.name} 
 
             {signOffState === 'approved' && (
               <div className="bg-[#ECFDF5] border border-[#6EE7B7] rounded-[8px] px-3 py-2 text-[12px] font-semibold text-[#047857]">
-                ✓ Approved &amp; Signed Off by Dr. Ahmed Mansour
+                {`✓ Approved & signed off by ${patient.signoff?.signedBy || actorName}`}
+                {patient.signoff?.updated_at ? ` • ${fmtTime(patient.signoff.updated_at)}` : ''}
                 {doctorNote ? ` — Note: "${doctorNote}"` : ''}
               </div>
             )}
@@ -747,6 +799,30 @@ In a deployment this would page the ICU rapid response team for ${patient.name} 
                 ✎ Edit / Override
               </button>
             </div>
+
+            {/* Append-only audit trail (backend audit_log): every sign-off, note and vitals change */}
+            <details className="border-t border-[#E2E8F0] pt-2">
+              <summary className="cursor-pointer text-[11.5px] font-semibold text-[#0F172A]">
+                {`🗂 Audit trail (${(patient.auditTrail || []).length} latest entries, append-only)`}
+              </summary>
+              <p className="text-[10.5px] text-[#64748B] mt-1">
+                Entries are only appended, never overwritten. Names are the signed-in demo account and are
+                not verified (this prototype has no authentication).
+              </p>
+              <ul className="flex flex-col gap-1 mt-1 max-h-[160px] overflow-y-auto pr-1">
+                {(patient.auditTrail || []).length === 0 && (
+                  <li className="text-[11px] text-[#64748B]">No entries yet.</li>
+                )}
+                {(patient.auditTrail || []).map((e) => (
+                  <li key={e.event_id} className="text-[10.5px] leading-[14px] text-[#334155]">
+                    <span className="font-semibold">{AUDIT_LABELS[e.action] || e.action}</span>
+                    {` • ${fmtTime(e.at)} • ${e.actor}${e.actorVerified ? '' : ' (unverified)'}`}
+                    <br />
+                    <span className="text-[#64748B]">{auditDetail(e)}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
           </div>
         </div>
       </main>

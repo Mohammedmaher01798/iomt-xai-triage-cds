@@ -61,12 +61,26 @@ async function api(path, options = {}) {
 // 4xx (e.g. 422 validation) is the user's input and is shown on the screen instead.
 const isOfflineError = (err) => !(err instanceof ApiError) || err.status === 0 || err.status >= 500;
 
+// Async LLM executive summaries: poll /patients/{id}/summary until the LLM text arrives (or give up).
+const SUMMARY_POLL_MS = 4000;
+const SUMMARY_POLL_MAX_TRIES = 15; // ~60 s per patient and vitals state
+const UNVERIFIED_ACTOR = 'Unidentified user';
+const vitalsKey = (v = {}) => ['sbp', 'dbp', 'hr', 'spo2', 'temp'].map((k) => Number(v[k])).join('|');
+const summaryPending = (p) =>
+  Boolean(p.llmEnabled) && !String(p.llmReport?.summarySource || '').startsWith('llm:');
+
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState('login'); // 'login' | 'dashboard' | 'report' | 'evaluation'
   const [patients, setPatients] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [backendState, setBackendState] = useState('loading'); // 'loading' | 'online' | 'offline'
+  // Signed-in account from /auth/login. Used as the actor in sign-offs and the audit trail
+  // (not verified by the backend: the prototype has no authentication).
+  const [doctor, setDoctor] = useState(null);
+  const actorName = doctor?.name || UNVERIFIED_ACTOR;
   const vitalsSeq = useRef({}); // latest PUT per patient, to ignore stale responses
+  const pollTries = useRef({}); // `${id}|${vitals}` -> number of summary polls already made
+  const [pollTick, setPollTick] = useState(0);
 
   const markOfflineIfNeeded = (err) => {
     if (isOfflineError(err)) setBackendState('offline');
@@ -89,6 +103,48 @@ export default function App() {
     loadPatients();
   }, []);
 
+  // Poll for LLM summaries that are still being generated in the background. Only the summary fields
+  // are merged, and only if the vitals have not changed since the request was made.
+  const pendingIds = patients
+    .filter((p) => summaryPending(p) && (pollTries.current[`${p.id}|${vitalsKey(p.vitals)}`] || 0) < SUMMARY_POLL_MAX_TRIES)
+    .map((p) => `${p.id}|${vitalsKey(p.vitals)}`)
+    .join(',');
+
+  useEffect(() => {
+    if (backendState !== 'online' || !pendingIds) return undefined;
+    const timer = setTimeout(() => {
+      const polls = pendingIds.split(',').map((key) => {
+        const id = key.split('|')[0];
+        pollTries.current[key] = (pollTries.current[key] || 0) + 1;
+        return api(`/patients/${id}/summary`)
+          .then((s) => {
+            setPatients((prev) =>
+              prev.map((p) =>
+                p.id === id && vitalsKey(p.vitals) === vitalsKey(s.vitals)
+                  ? {
+                      ...p,
+                      llmReport: {
+                        ...p.llmReport,
+                        executiveSummary: s.executiveSummary,
+                        summarySource: s.summarySource,
+                        llmNote: s.llmNote || undefined,
+                        summaryPolling: s.pending && pollTries.current[key] < SUMMARY_POLL_MAX_TRIES,
+                      },
+                    }
+                  : p
+              )
+            );
+          })
+          .catch(() => {
+            /* keep the template summary; the next poll (if any) retries */
+          });
+      });
+      // next round (pendingIds shrinks as summaries arrive or a patient reaches the retry limit)
+      Promise.allSettled(polls).then(() => setPollTick((t) => t + 1));
+    }, SUMMARY_POLL_MS);
+    return () => clearTimeout(timer);
+  }, [pendingIds, backendState, pollTick]);
+
   const selectedPatient = patients.find((p) => p.id === selectedId) || null;
 
   const handleSelectPatient = (patient) => {
@@ -101,7 +157,10 @@ export default function App() {
   const handleUpdateVitals = (id, vitals) => {
     const seq = (vitalsSeq.current[id] || 0) + 1;
     vitalsSeq.current[id] = seq;
-    return api(`/patients/${id}/vitals`, { method: 'PUT', body: JSON.stringify(vitals) })
+    return api(`/patients/${id}/vitals`, {
+      method: 'PUT',
+      body: JSON.stringify({ ...vitals, updatedBy: actorName }),
+    })
       .then((data) => {
         if (vitalsSeq.current[id] === seq) replacePatient(data.patient);
         return data.patient;
@@ -114,7 +173,7 @@ export default function App() {
 
   const handleResetVitals = (id) => {
     vitalsSeq.current[id] = (vitalsSeq.current[id] || 0) + 1;
-    return api(`/patients/${id}/reset`, { method: 'POST' })
+    return api(`/patients/${id}/reset?resetBy=${encodeURIComponent(actorName)}`, { method: 'POST' })
       .then((data) => {
         replacePatient(data.patient);
         return data.patient;
@@ -132,17 +191,26 @@ export default function App() {
       )
     );
 
-  // Sign-off + checked targets saved in MongoDB; with logNote the backend writes the audit chat entry
+  // Sign-off + checked targets saved in MongoDB. The backend appends an audit entry for every save
+  // (append-only); with logNote it also copies the note into the chat.
   const handleSaveSignoff = (id, signoff, logNote = false) => {
+    const withActor = { ...signoff, signedBy: actorName };
     setPatients((prev) =>
-      prev.map((p) => (p.id === id ? { ...p, signoff: { ...p.signoff, ...signoff } } : p))
+      prev.map((p) => (p.id === id ? { ...p, signoff: { ...p.signoff, ...withActor } } : p))
     );
     return api(`/patients/${id}/signoff`, {
       method: 'PUT',
-      body: JSON.stringify({ ...signoff, logNote }),
+      body: JSON.stringify({ ...withActor, logNote }),
     })
       .then((data) => {
         if (data.messages?.length) appendChat(id, data.messages);
+        if (data.auditEntry) {
+          setPatients((prev) =>
+            prev.map((p) =>
+              p.id === id ? { ...p, auditTrail: [data.auditEntry, ...(p.auditTrail || [])] } : p
+            )
+          );
+        }
       })
       .catch(markOfflineIfNeeded);
   };
@@ -151,7 +219,7 @@ export default function App() {
   const handleAskQuestion = (id, question) =>
     api(`/patients/${id}/chat`, {
       method: 'POST',
-      body: JSON.stringify({ question }),
+      body: JSON.stringify({ question, author: actorName }),
     })
       .then((data) => appendChat(id, data.messages || []))
       .catch(markOfflineIfNeeded);
@@ -161,7 +229,8 @@ export default function App() {
       {currentScreen === 'login' && (
         <Screen1Login
           apiBase={API_BASE}
-          onSignIn={() => {
+          onSignIn={(doc) => {
+            setDoctor(doc || null);
             setCurrentScreen('dashboard');
             if (backendState !== 'online') loadPatients();
           }}
@@ -171,11 +240,15 @@ export default function App() {
       {currentScreen === 'dashboard' && (
         <Screen2Dashboard
           patients={patients}
+          doctor={doctor}
           backendState={backendState}
           onRetry={loadPatients}
           onSelectPatient={handleSelectPatient}
           onOpenEvaluation={() => setCurrentScreen('evaluation')}
-          onSignOut={() => setCurrentScreen('login')}
+          onSignOut={() => {
+            setDoctor(null);
+            setCurrentScreen('login');
+          }}
         />
       )}
 
@@ -186,6 +259,7 @@ export default function App() {
       {currentScreen === 'report' && selectedPatient && (
         <Screen3LlmReport
           patient={selectedPatient}
+          actorName={actorName}
           originalVitals={selectedPatient.defaultVitals}
           onUpdateVitals={handleUpdateVitals}
           onResetVitals={handleResetVitals}

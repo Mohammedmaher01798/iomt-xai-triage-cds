@@ -26,9 +26,11 @@ export default function Screen1Login({ apiBase, onSignIn }) {
         setLoginError(err.detail || 'Invalid Medical Staff ID or password.');
         return;
       }
-      onSignIn();
+      const data = await res.json().catch(() => ({}));
+      // The signed-in account is used as the (unverified) actor in sign-offs and the audit trail
+      onSignIn(data.doctor || null);
     } catch {
-      onSignIn();
+      onSignIn(null);
     }
   };
 
@@ -70,20 +72,17 @@ export default function Screen1Login({ apiBase, onSignIn }) {
           </p>
 
           <div className="bg-[#1E293B] border border-[#334155] flex flex-col gap-[12px] p-[20px] rounded-[12px] w-full">
-            <p className="font-medium text-[#38BDF8] text-[13px]">
-              {'✓  WCAG AAA High-Contrast Readability'}
-            </p>
             <p className="font-medium text-[#F8FAFC] text-[13px]">
               {'✓  Shape + Color + Text Triage Alerts (▲ Critical / ● Stable)'}
             </p>
             <p className="font-medium text-[#F8FAFC] text-[13px]">
-              {'✓  Structured LLM Diagnostic Reports with Doctor Verification'}
+              {'✓  Structured Decision-Support Reports with Clinician Verification'}
             </p>
           </div>
         </div>
 
         <p className="font-normal text-[#64748B] text-[12px]">
-          HIPAA Compliant • Clinical HCI Standard ISO 9241-210
+          Research prototype • Synthetic demo patients only • Not for clinical use
         </p>
       </div>
 
@@ -158,7 +157,7 @@ export default function Screen1Login({ apiBase, onSignIn }) {
             </button>
             <button
               type="button"
-              onClick={() => alert('Password reset link sent to hospital email.')}
+              onClick={() => alert('Research prototype: password reset is not implemented.')}
               className="font-semibold text-[#0284C7] text-[13px] hover:underline"
             >
               Reset password?
@@ -182,7 +181,7 @@ export default function Screen1Login({ apiBase, onSignIn }) {
         </form>
 
         <p className="font-normal text-[#64748B] text-[12px]">
-          Need urgent IT access in ER? Call Ext. 9110 for instant override.
+          Demo login: the prototype does not verify passwords. Use only synthetic data.
         </p>
       </div>
     </div>

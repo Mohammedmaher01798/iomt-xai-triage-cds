@@ -13,6 +13,7 @@ If the key is missing or the call fails, callers fall back to the deterministic 
 from __future__ import annotations
 
 import json
+import re
 import os
 import urllib.error
 import urllib.request
@@ -59,16 +60,49 @@ class LLMError(RuntimeError):
 TRANSIENT_HTTP = {408, 429, 500, 502, 503, 504}
 
 
+TRUNCATION_NOTE = "_(Answer shortened at the length limit; ask a narrower question for the rest.)_"
+_SENTENCE_END = re.compile(r"[.!?](?=\s|$)")  # '0.2499' has no sentence end: its '.' is followed by a digit
+_BULLET = re.compile(r"\s*([*\-+]|\d+[.)])\s")
+_DANGLING = re.compile(r"\s*([*\-+]|\d+[.)])?\s*(\*\*)?[^.!?]*:(\*\*)?\s*|\s*[*\-+]?\s*")
+
+
+def trim_to_complete(text: str) -> str:
+    """For a reply cut at the token cap (finish_reason == 'length'): keep only complete lines/sentences,
+    so a number, bullet or sentence is never shown half-written, and add a visible note.
+    * a cut prose paragraph is shortened to its last complete sentence
+    * a cut bullet is dropped whole
+    * headers/labels left with nothing under them ('* **Targets:**'), lone bullets and blank lines are dropped"""
+    lines = text.rstrip().split("\n")
+    last = lines.pop() if lines else ""
+    ends = list(_SENTENCE_END.finditer(last))
+    if ends and not _BULLET.match(last):
+        lines.append(last[: ends[-1].end()].rstrip())
+    while lines and _DANGLING.fullmatch(lines[-1]):
+        lines.pop()
+    kept = "\n".join(lines).rstrip()
+    return (kept + "\n\n" + TRUNCATION_NOTE) if kept else TRUNCATION_NOTE
+
+
 def chat(messages: List[dict], max_tokens: int = 500, temperature: float = 0.2, timeout: float = 30,
          retries: int = 1, backoff_s: float = 1.5) -> str:
-    """One chat completion. Transient provider errors (HTTP 408/429/5xx, e.g. Gemini 503 'model
-    overloaded') are retried `retries` times with a short backoff; then LLMError is raised so the
-    caller can fall back to the deterministic path. The XGBoost/TreeSHAP response never waits on this."""
+    """One chat completion (text only); see chat_with_meta."""
+    return chat_with_meta(messages, max_tokens, temperature, timeout, retries, backoff_s)["text"]
+
+
+def chat_with_meta(messages: List[dict], max_tokens: int = 500, temperature: float = 0.2, timeout: float = 30,
+                   retries: int = 1, backoff_s: float = 1.5) -> dict:
+    """One chat completion -> {text, finish_reason, truncated}. Transient provider errors (HTTP 408/429/5xx,
+    e.g. Gemini 503 'model overloaded') are retried `retries` times with a short backoff; then LLMError is
+    raised so the caller can fall back to the deterministic path. The XGBoost/TreeSHAP response never waits
+    on this. A reply cut at the token cap (finish_reason 'length') is trimmed to complete lines/sentences."""
     import time
 
     for attempt in range(retries + 1):
         try:
-            return _chat_once(messages, max_tokens, temperature, timeout)
+            text, finish = _chat_once(messages, max_tokens, temperature, timeout)
+            truncated = finish == "length"
+            return {"text": trim_to_complete(text) if truncated else text, "finish_reason": finish,
+                    "truncated": truncated}
         except LLMError as e:
             if attempt < retries and getattr(e, "http_status", None) in TRANSIENT_HTTP:
                 time.sleep(backoff_s * (attempt + 1))
@@ -77,7 +111,7 @@ def chat(messages: List[dict], max_tokens: int = 500, temperature: float = 0.2, 
     raise LLMError("unreachable")
 
 
-def _chat_once(messages: List[dict], max_tokens: int, temperature: float, timeout: float) -> str:
+def _chat_once(messages: List[dict], max_tokens: int, temperature: float, timeout: float) -> tuple:
     key, base, model = _cfg()
     if not key:
         raise LLMError("LLM_API_KEY is not set in medtriage-backend/.env")
@@ -109,9 +143,10 @@ def _chat_once(messages: List[dict], max_tokens: int, temperature: float, timeou
         raise LLMError(str(e)) from e
     try:
         text = data["choices"][0]["message"]["content"]
+        finish = data["choices"][0].get("finish_reason")
     except (KeyError, IndexError, TypeError) as e:
         raise LLMError(f"Unexpected response: {str(data)[:300]}") from e
-    return (text or "").strip()
+    return (text or "").strip(), (finish or "").lower()
 
 
 def chat_timed(messages: List[dict], max_tokens: int = 350, temperature: float = 0.2, timeout: float = 60) -> dict:

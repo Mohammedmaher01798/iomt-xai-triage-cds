@@ -18,6 +18,7 @@ Run `python ml_model.py` to (re)train and print the evaluation report.
 
 from __future__ import annotations
 
+import logging
 import os
 import threading
 from pathlib import Path
@@ -32,6 +33,9 @@ import data_pipeline
 from data_pipeline import FEATURES
 
 SEED = 42
+logger = logging.getLogger(__name__)
+# Max allowed |phi_0 + sum(phi) - raw margin| per class. XGBoost works in float32 (observed error ~2e-6).
+ADDITIVITY_TOL = 1e-4
 MODEL_PATH = Path(os.getenv("MODEL_PATH", Path(__file__).with_name("patient_risk_model.joblib")))
 
 CLASS_NAMES: Dict[int, str] = {0: "Normal", 1: "Warning", 2: "Critical"}
@@ -180,8 +184,8 @@ class RiskModel:
         self.global_importance = bundle["global_importance"]
         self.ai_ranges: dict = bundle["ai_ranges"]
         self.data_audit: dict = bundle.get("data_audit", {})
-        ev = np.asarray(self.explainer.expected_value).flatten()
-        self.base_values = [float(x) for x in ev]
+        # No cached base value: with XGBoost 3.x the explainer's expected_value at construction is only the
+        # booster's base_score intercept, not phi_0. The base values are read per call from the Explanation.
 
     @staticmethod
     def build_features(sbp: float, dbp: float, hr: float, temperature: float) -> pd.DataFrame:
@@ -199,10 +203,19 @@ class RiskModel:
         patient = self.build_features(sbp, dbp, hr, temperature)[self.features]
         probs = self.model.predict_proba(patient)[0]
         prediction = int(np.argmax(probs))
-        raw_shap = self.explainer.shap_values(patient)
+        exp = self.explainer(patient)
+        phi = np.asarray(exp.values[0], dtype=float)  # (n_features, n_classes), raw-margin units
+        base = np.asarray(exp.base_values[0], dtype=float).reshape(-1)  # phi_0 per class
+        # Independent reference: the booster's raw margin (pre-softmax score) for every class
+        margin = np.asarray(self.model.predict(patient, output_margin=True), dtype=float).reshape(-1)
+        additivity_error = float(np.max(np.abs(base + phi.sum(axis=0) - margin)))
+        additivity_ok = additivity_error <= ADDITIVITY_TOL
+        if not additivity_ok:
+            logger.warning("TreeSHAP additivity check failed: max |phi_0 + sum(phi) - margin| = %.3e (tol %.0e)",
+                           additivity_error, ADDITIVITY_TOL)
 
         def explain(cls: int) -> List[dict]:
-            vals = _class_shap(raw_shap, cls)[0]
+            vals = phi[:, cls]
             out = []
             for f, s in zip(self.features, vals):
                 out.append({
@@ -227,14 +240,17 @@ class RiskModel:
             "probabilities": p,
             "riskScore": risk_score,
             "explainedClass": self.class_names[prediction],
-            "baseValue": round(self.base_values[prediction], 4),
-            # model output f(x) = base value + sum of SHAP values (log-odds of the predicted class)
-            "fx": round(self.base_values[prediction] + float(np.sum(_class_shap(raw_shap, prediction)[0])), 4),
-            # SHAP values (log-odds) for the predicted class — exactly what the notebook waterfall shows
+            "baseValue": round(float(base[prediction]), 4),
+            # model output f(x): the booster's raw margin for the predicted class (read from the model, not
+            # rebuilt from the SHAP values); additivity phi_0 + sum(phi) = f(x) is checked against it above
+            "fx": round(float(margin[prediction]), 4),
+            "additivityError": additivity_error,
+            "additivityOk": additivity_ok,
+            # SHAP values (raw margin) for the predicted class — exactly what the notebook waterfall shows
             "shap": explain(prediction),
             # SHAP values toward the Critical class (what the notebook summary plot uses)
             "shapCritical": explain(2),
-            "baseValueCritical": round(self.base_values[2], 4),
+            "baseValueCritical": round(float(base[2]), 4),
         }
 
     def info(self) -> dict:

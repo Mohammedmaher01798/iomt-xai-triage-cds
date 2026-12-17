@@ -1,3 +1,4 @@
+import secrets
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import List, Optional
@@ -8,6 +9,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from database import (
     DB_NAME,
+    audit_col,
     chat_col,
     client,
     doctors_col,
@@ -80,11 +82,20 @@ class VitalsPayload(BaseModel):
         return self
 
 
+VITAL_KEYS = ("sbp", "dbp", "hr", "spo2", "temp")
+UNVERIFIED_ACTOR = "unidentified user"
+
+
+class VitalsUpdatePayload(VitalsPayload):
+    # Who changed the vitals (as claimed by the signed-in UI; not verified: the prototype has no authentication)
+    updatedBy: Optional[str] = None
+
+
 class SignoffPayload(BaseModel):
     approved: bool = False
     doctorNote: str = ""
     checkedTargets: List[str] = []
-    signedBy: str = "Dr. Ahmed Mansour"
+    signedBy: str = UNVERIFIED_ACTOR  # sent by the UI from the signed-in account; not verified server-side
     logNote: bool = False  # true when the doctor submits a note: backend writes the audit chat entry
 
 
@@ -95,9 +106,9 @@ class ChatMessageItem(BaseModel):
 
 
 class ChatBatchPayload(BaseModel):
-    # Either ask a question (backend generates the answer) or store ready messages
+    # Either ask a question (backend generates the answer) or store ready clinician messages
     question: Optional[str] = None
-    author: str = "Dr. Ahmed Mansour"
+    author: str = UNVERIFIED_ACTOR
     messages: List[ChatMessageItem] = []
 
 
@@ -122,12 +133,41 @@ def _signoff(patient_id: str) -> dict:
     }
 
 
+AUDIT_SHOWN = 20  # newest audit entries attached to each patient object
+
+
+def _audit_trail(patient_id: str, limit: int = AUDIT_SHOWN) -> list:
+    """Newest-first audit entries for one patient (the collection itself is append-only)."""
+    return list(audit_col.find({"patient_id": patient_id}, {"_id": 0}).sort("at", -1).limit(limit))
+
+
+def _audit(patient_id: str, action: str, actor: Optional[str], details: dict) -> dict:
+    """Append one audit entry. Entries are only inserted, never updated or deleted by the API."""
+    now = datetime.now(timezone.utc)
+    entry = {
+        "event_id": f"AUD-{now.strftime('%Y%m%d%H%M%S%f')}-{secrets.token_hex(2)}",
+        "patient_id": patient_id,
+        "at": now.isoformat(),
+        "action": action,
+        "actor": (actor or "").strip() or UNVERIFIED_ACTOR,
+        "actorVerified": False,  # no authentication in this prototype
+        "details": details,
+    }
+    audit_col.insert_one(dict(entry))
+    return entry
+
+
+def _with_audit(patient: dict) -> dict:
+    patient["auditTrail"] = _audit_trail(patient["id"])
+    return patient
+
+
 def load_built_patient(patient_id: str, llm_summary: str = "cache") -> dict:
-    """Read the patient from MongoDB and build the full UI object (model + SHAP + report)."""
+    """Read the patient from MongoDB and build the full UI object (model + SHAP + report + audit trail)."""
     raw = patients_col.find_one({"id": patient_id}, {"_id": 0})
     if not raw:
         raise HTTPException(status_code=404, detail="Patient not found")
-    return build_patient(raw, _signoff(patient_id), _saved_chat(patient_id), llm_summary=llm_summary)
+    return _with_audit(build_patient(raw, _signoff(patient_id), _saved_chat(patient_id), llm_summary=llm_summary))
 
 
 def _store_chat(patient_id: str, messages: List[dict]) -> List[dict]:
@@ -155,6 +195,7 @@ def health_check():
             "patients": patients_col.count_documents({}),
             "signoffs": signoffs_col.count_documents({}),
             "chat_messages": chat_col.count_documents({}),
+            "audit_entries": audit_col.count_documents({}),
         },
     }
 
@@ -208,15 +249,43 @@ def list_patients():
     # LLM summaries are generated in the background (cached afterwards): the dashboard never waits on the LLM
     with ThreadPoolExecutor(max_workers=8) as pool:
         patients = list(pool.map(
-            lambda r: build_patient(r, signoffs.get(r["id"]), _saved_chat(r["id"]), llm_summary="cache"), raws
+            lambda r: _with_audit(build_patient(r, signoffs.get(r["id"]), _saved_chat(r["id"]), llm_summary="cache")), raws
         ))
     patients.sort(key=lambda p: p["riskPct"], reverse=True)
     return {"patients": patients}
 
 
 @app.get("/api/patients/{patient_id}")
-def get_patient(patient_id: str):
-    return {"patient": load_built_patient(patient_id, llm_summary="sync")}
+def get_patient(patient_id: str, wait: bool = False):
+    """Full patient object. By default it does not wait for the LLM (the summary is filled in the background
+    and picked up by /summary polling); ?wait=true waits up to LLM_SUMMARY_WAIT_S for it."""
+    return {"patient": load_built_patient(patient_id, llm_summary="sync" if wait else "cache")}
+
+
+@app.get("/api/patients/{patient_id}/summary")
+def get_patient_summary(patient_id: str):
+    """Lightweight endpoint the UI polls while an LLM executive summary is still being generated.
+    Never waits for the LLM. The vitals are returned so the UI only applies a summary that matches them."""
+    p = load_built_patient(patient_id, llm_summary="cache")
+    rep = p["llmReport"]
+    return {
+        "patient_id": patient_id,
+        "vitals": p["vitals"],
+        "llmEnabled": p.get("llmEnabled", False),
+        "executiveSummary": rep["executiveSummary"],
+        "summarySource": rep.get("summarySource"),
+        "llmNote": rep.get("llmNote"),
+        "pending": bool(p.get("llmEnabled")) and not str(rep.get("summarySource") or "").startswith("llm:"),
+    }
+
+
+@app.get("/api/patients/{patient_id}/audit")
+def get_patient_audit(patient_id: str, limit: int = 100):
+    """Append-only audit trail of one patient (newest first)."""
+    if not patients_col.find_one({"id": patient_id}, {"_id": 1}):
+        raise HTTPException(status_code=404, detail="Patient not found")
+    return {"patient_id": patient_id, "entries": _audit_trail(patient_id, max(1, min(limit, 1000))),
+            "note": "Entries are appended only. Actors are as reported by the UI and are not verified (no authentication)."}
 
 
 @app.get("/api/evidence")
@@ -275,19 +344,26 @@ def llm_status():
     return llm_client.status()
 
 
+def _vitals_of(doc: dict) -> dict:
+    return {k: doc[k] for k in VITAL_KEYS if k in doc}
+
+
 @app.put("/api/patients/{patient_id}/vitals")
-def update_patient_vitals(patient_id: str, vitals: VitalsPayload):
-    res = patients_col.update_one(
-        {"id": patient_id},
-        {"$set": {"vitals": vitals.model_dump(), "updated_at": datetime.now(timezone.utc).isoformat()}},
-    )
-    if res.matched_count == 0:
+def update_patient_vitals(patient_id: str, vitals: VitalsUpdatePayload):
+    p = patients_col.find_one({"id": patient_id}, {"_id": 0, "vitals": 1})
+    if not p:
         raise HTTPException(status_code=404, detail="Patient not found")
-    return {"updated": True, "patient_id": patient_id, "patient": load_built_patient(patient_id)}
+    new_v = vitals.model_dump(include=set(VITAL_KEYS))  # updatedBy is audit metadata, not a vital
+    patients_col.update_one({"id": patient_id}, {"$set": {"vitals": new_v, "updated_at": datetime.now(timezone.utc).isoformat()}})
+    built = load_built_patient(patient_id)
+    _audit(patient_id, "vitals_updated", vitals.updatedBy,
+           {"from": _vitals_of(p.get("vitals") or {}), "to": new_v,
+            "modelLabel": built["ml"]["label"], "modelRiskPct": built["riskPct"]})
+    return {"updated": True, "patient_id": patient_id, "patient": _with_audit(built)}
 
 
 @app.post("/api/patients/{patient_id}/reset")
-def reset_patient_vitals(patient_id: str):
+def reset_patient_vitals(patient_id: str, resetBy: Optional[str] = None):
     p = patients_col.find_one({"id": patient_id}, {"_id": 0})
     if not p:
         raise HTTPException(status_code=404, detail="Patient not found")
@@ -296,30 +372,63 @@ def reset_patient_vitals(patient_id: str):
         {"id": patient_id},
         {"$set": {"vitals": default_v, "updated_at": datetime.now(timezone.utc).isoformat()}},
     )
-    return {"reset": True, "patient_id": patient_id, "patient": load_built_patient(patient_id)}
+    built = load_built_patient(patient_id)
+    _audit(patient_id, "vitals_reset", resetBy,
+           {"from": _vitals_of(p.get("vitals") or {}), "to": _vitals_of(default_v),
+            "modelLabel": built["ml"]["label"], "modelRiskPct": built["riskPct"]})
+    return {"reset": True, "patient_id": patient_id, "patient": _with_audit(built)}
 
 
 @app.put("/api/patients/{patient_id}/signoff")
 def save_signoff(patient_id: str, payload: SignoffPayload):
+    """Saves the CURRENT sign-off state (one document per patient, used to render the report) and APPENDS an
+    audit entry with what was signed, by whom (as reported by the UI) and the model output at that moment."""
     p = patients_col.find_one({"id": patient_id}, {"_id": 1})
     if not p:
         raise HTTPException(status_code=404, detail="Patient not found")
+    signed_by = payload.signedBy.strip() or UNVERIFIED_ACTOR
+    previous = signoffs_col.find_one({"patient_id": patient_id}, {"_id": 0}) or {}
+    now = datetime.now(timezone.utc).isoformat()
     doc = {
         "patient_id": patient_id,
         "approved": payload.approved,
         "doctorNote": payload.doctorNote,
         "checkedTargets": payload.checkedTargets,
-        "signedBy": payload.signedBy,
-        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "signedBy": signed_by,
+        "updated_at": now,
     }
     signoffs_col.update_one({"patient_id": patient_id}, {"$set": doc}, upsert=True)
-    messages = []
+
+    built = load_built_patient(patient_id)
+    targets = {t["id"]: t for t in built["llmReport"]["stabilizationTargets"]}
     note = payload.doctorNote.strip()
+    if payload.approved and not previous.get("approved"):
+        action = "report_approved"
+    elif payload.logNote and note:
+        action = "note_added"
+    elif sorted(payload.checkedTargets) != sorted(previous.get("checkedTargets") or []):
+        action = "targets_checked"
+    else:
+        action = "signoff_saved"
+    entry = _audit(patient_id, action, signed_by, {
+        "approved": payload.approved,
+        "previouslyApproved": bool(previous.get("approved")),
+        "note": note,
+        "checkedTargets": [
+            {"id": tid, "text": targets[tid]["text"], "selection": targets[tid].get("selection"),
+             "estRiskBefore": targets[tid].get("estRiskBefore"), "estRiskAfter": targets[tid].get("estRiskAfter")}
+            if tid in targets else {"id": tid}
+            for tid in payload.checkedTargets
+        ],
+        "vitals": built["vitals"],
+        "modelLabel": built["ml"]["label"],
+        "modelRiskPct": built["riskPct"],
+    })
+
+    messages = []
     if payload.logNote and note:
-        built = load_built_patient(patient_id)
-        messages = _store_chat(patient_id, signoff_note_messages(built, note, payload.signedBy))
-    doc.pop("_id", None)
-    return {"saved": True, "signoff": doc, "messages": messages}
+        messages = _store_chat(patient_id, signoff_note_messages(built, note, signed_by, entry["event_id"], "Just now"))
+    return {"saved": True, "signoff": doc, "messages": messages, "auditEntry": entry}
 
 
 @app.post("/api/patients/{patient_id}/chat")
@@ -327,18 +436,23 @@ def chat(patient_id: str, payload: ChatBatchPayload):
     """
     {"question": "..."}  -> the backend router answers from the model output + guidelines,
                             stores the question and the answer, and returns both.
-    {"messages": [...]}  -> stores ready-made messages (kept for compatibility).
+    {"messages": [...]}  -> stores ready-made CLINICIAN messages (kept for compatibility). Only
+                            sender "doctor" is accepted, so a client cannot store text labelled as an AI answer.
     """
     if payload.question and payload.question.strip():
         patient = load_built_patient(patient_id, llm_summary="off")
         ans = route_and_answer(patient, payload.question.strip())  # hybrid router (deterministic / LLM / fallback)
         stored = _store_chat(patient_id, [
-            {"sender": "doctor", "author": f"{payload.author} • Just now", "text": payload.question.strip()},
+            {"sender": "doctor", "author": f"{payload.author.strip() or UNVERIFIED_ACTOR} • Just now", "text": payload.question.strip()},
             {"sender": "ai", "author": ans["author"], "text": ans["text"], "route": ans["route"]},
         ])
         return {"savedCount": len(stored), "messages": stored}
 
     if not patients_col.find_one({"id": patient_id}, {"_id": 1}):
         raise HTTPException(status_code=404, detail="Patient not found")
+    bad = [m.sender for m in payload.messages if m.sender != "doctor"]
+    if bad:
+        raise HTTPException(status_code=422, detail="Only clinician messages (sender 'doctor') can be stored directly; "
+                                                    "AI answers are generated by the backend via {'question': ...}.")
     stored = _store_chat(patient_id, [m.model_dump() for m in payload.messages])
     return {"savedCount": len(stored), "messages": stored}

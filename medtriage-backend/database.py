@@ -13,6 +13,8 @@ doctors_col = db["doctors"]
 patients_col = db["patients"]
 signoffs_col = db["signoffs"]
 chat_col = db["chat_messages"]
+# Append-only audit trail (sign-offs, notes, vitals changes): entries are only ever inserted, never updated.
+audit_col = db["audit_log"]
 
 
 def hash_password(password: str) -> str:
@@ -74,6 +76,7 @@ def seed_database():
     patients_col.create_index("id", unique=True)
     signoffs_col.create_index("patient_id", unique=True)
     chat_col.create_index("patient_id")
+    audit_col.create_index([("patient_id", 1), ("at", 1)])
 
     if doctors_col.count_documents({}) == 0:
         doctors_col.insert_one(

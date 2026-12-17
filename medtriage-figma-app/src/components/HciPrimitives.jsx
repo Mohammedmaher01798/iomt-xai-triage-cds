@@ -9,7 +9,7 @@ export function HciTriageStatusBadge({ status = 'critical' }) {
         data-name="Status=Moderate"
       >
         <span className="font-semibold text-[12px] text-[#B45309] whitespace-pre leading-none">
-          {'■  MODERATE • Needs Monitoring'}
+          {'■  MODERATE • Model Prediction'}
         </span>
       </div>
     );
@@ -21,7 +21,7 @@ export function HciTriageStatusBadge({ status = 'critical' }) {
         data-name="Status=Stable"
       >
         <span className="font-semibold text-[12px] text-[#047857] whitespace-pre leading-none">
-          {'●  STABLE • Normal Vitals'}
+          {'●  STABLE • Model Prediction'}
         </span>
       </div>
     );
@@ -32,7 +32,7 @@ export function HciTriageStatusBadge({ status = 'critical' }) {
       data-name="Status=Critical"
     >
       <span className="font-semibold text-[12px] text-[#B91C1C] whitespace-pre leading-none">
-        {'▲  CRITICAL • Immediate Action'}
+        {'▲  CRITICAL • Model Prediction'}
       </span>
     </div>
   );

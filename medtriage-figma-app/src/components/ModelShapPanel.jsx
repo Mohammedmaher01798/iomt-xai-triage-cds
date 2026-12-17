@@ -4,7 +4,9 @@ import React from 'react';
  * Real XGBoost + TreeSHAP explanation for one patient.
  * Data comes from the backend patient object (patient.ml), i.e. the frozen XGBoost predictor.
  * The bar list is the same information as the notebook's shap.plots.waterfall:
- * base value E[f(x)] + each feature's SHAP value = model output f(x) (log-odds of the predicted class).
+ * base value E[f(x)] + each feature's SHAP value = model output f(x), where f(x) is the raw margin of the
+ * predicted class: XGBoost's score before the softmax (a softmax logit), not log-odds log(p / (1 - p)).
+ * The backend checks this additivity against the model's own margin on every request (ml.additivityOk).
  */
 
 const CLASS_COLORS = {
@@ -75,7 +77,7 @@ export default function ModelShapPanel({ ml }) {
       <div className="flex flex-col gap-[4px]">
         <div className="flex items-center justify-between text-[11px] text-[#475569]">
           <span>
-            {`Base value E[f(x)] = ${ml.baseValue.toFixed(2)} (log-odds of ${ml.explainedClass})`}
+            {`Base value E[f(x)] = ${ml.baseValue.toFixed(2)} (raw margin / softmax logit of ${ml.explainedClass})`}
           </span>
           <span className="font-bold text-[#0F172A]">{`f(x) = ${ml.fx.toFixed(2)}`}</span>
         </div>
@@ -111,7 +113,8 @@ export default function ModelShapPanel({ ml }) {
         })}
         <p className="text-[10.5px] text-[#64748B] pt-1">
           Red bars push the prediction toward {ml.label}, blue bars push away from
-          it. Values are TreeSHAP contributions in log-odds, similar to a SHAP
+          it. Values are TreeSHAP contributions in raw-margin (softmax logit) units,
+          not log-odds; they add up from the base value to f(x), as in a SHAP
           waterfall decomposition.
         </p>
       </div>

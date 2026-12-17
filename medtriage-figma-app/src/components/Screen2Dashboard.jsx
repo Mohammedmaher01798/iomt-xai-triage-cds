@@ -5,6 +5,7 @@ import { HciTriageStatusBadge, VitalSignPill } from './HciPrimitives';
 
 export default function Screen2Dashboard({
   patients,
+  doctor = null,
   backendState = 'online',
   onRetry,
   onSelectPatient,
@@ -18,6 +19,10 @@ export default function Screen2Dashboard({
   const criticalCount = patients.filter((p) => p.status === 'critical').length;
   const moderateCount = patients.filter((p) => p.status === 'moderate').length;
   const stableCount = patients.filter((p) => p.status === 'stable').length;
+  // Real count of executive summaries written by the LLM (the rest show the template until polling fills them)
+  const llmSummaryCount = patients.filter((p) =>
+    String(p.llmReport?.summarySource || '').startsWith('llm:')
+  ).length;
 
   const T = THRESHOLDS.vitals; // single source of truth: ../../../config/thresholds.json
   const fmtCount = (n) => `${n} ${n === 1 ? 'Patient' : 'Patients'}`;
@@ -53,8 +58,8 @@ export default function Screen2Dashboard({
     {
       id: 'llm',
       title: '✨ XAI + LLM CLINICAL REPORTS',
-      count: `${totalCount} / ${totalCount} Ready`,
-      subtitle: 'Grounded on TreeSHAP & AHA/ESC guidelines',
+      count: `${llmSummaryCount} / ${totalCount} LLM summaries`,
+      subtitle: 'Others show the template summary until the LLM text arrives',
       bgHex: '#F0F9FF',
       borderHex: '#BAE6FD',
       accentHex: '#0284C7',
@@ -158,10 +163,10 @@ export default function Screen2Dashboard({
           </div>
           <div className="flex flex-col gap-[1px]">
             <span className="font-bold text-[13px] text-[#0F172A]">
-              Dr. Ahmed Mansour
+              {doctor?.name || 'Unidentified user'}
             </span>
             <span className="font-normal text-[11px] text-[#64748B]">
-              Hemodynamic &amp; ICU Monitoring • On Duty
+              {doctor?.department ? `${doctor.department} • Demo account` : 'Not signed in through the backend'}
             </span>
           </div>
           {onOpenEvaluation && (
@@ -305,7 +310,7 @@ export default function Screen2Dashboard({
                       {p.meta}
                     </span>
                     <span className="font-semibold text-[12px] text-[#0F172A]">
-                      Diagnosis: {p.condition}
+                      Guideline condition (rule-based): {p.condition}
                     </span>
                   </div>
 
