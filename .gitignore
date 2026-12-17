@@ -36,3 +36,6 @@ Thumbs.db
 *.pyc
 .ipynb_checkpoints/
 .vite/
+
+# Local project log (kept on disk, not tracked)
+GUIDE.md
