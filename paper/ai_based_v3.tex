@@ -458,8 +458,52 @@
   howpublished={UCI Machine Learning Repository},
   doi={10.24432/C5DP5D}
 }
+@inproceedings{he2025conversational,
+  title={Is Conversational {XAI} All You Need? {Human-AI} Decision Making With a Conversational {XAI} Assistant},
+  author={He, Gaole and Aishwarya, Nilay and Gadiraju, Ujwal},
+  booktitle={Proceedings of the 30th International Conference on Intelligent User Interfaces (IUI '25)},
+  publisher={ACM},
+  year={2025},
+  doi={10.1145/3708359.3712133}
+}
+@inproceedings{kim2025fostering,
+  title={Fostering Appropriate Reliance on Large Language Models: The Role of Explanations, Sources, and Inconsistencies},
+  author={Kim, Sunnie S. Y. and Vaughan, Jennifer Wortman and Liao, Q. Vera and Lombrozo, Tania and Russakovsky, Olga},
+  booktitle={Proceedings of the 2025 CHI Conference on Human Factors in Computing Systems (CHI '25)},
+  publisher={ACM},
+  year={2025},
+  doi={10.1145/3706598.3714020}
+}
+@inproceedings{wu2025medgraphrag,
+  title={Medical Graph {RAG}: Evidence-based Medical Large Language Model via Graph Retrieval-Augmented Generation},
+  author={Wu, Junde and others},
+  booktitle={Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)},
+  pages={28443--28467},
+  year={2025}
+}
+@article{gaber2025evaluating,
+  title={Evaluating large language model workflows in clinical decision support for triage and referral and diagnosis},
+  author={Gaber, Farieda and others},
+  journal={npj Digital Medicine},
+  volume={8},
+  pages={263},
+  year={2025},
+  doi={10.1038/s41746-025-01684-1}
+}
+@article{amugongo2025retrieval,
+  title={Retrieval augmented generation for large language models in healthcare: A systematic review},
+  author={Amugongo, Lameck Mbangula and others},
+  journal={PLOS Digital Health},
+  volume={4},
+  number={6},
+  pages={e0000877},
+  year={2025},
+  doi={10.1371/journal.pdig.0000877}
+}
 \end{filecontents*}
 
+% Double-anonymous submission: add the `anonymous' option, i.e. \documentclass[sigconf,nonacm,anonymous]{acmart}.
+% Authors are then hidden and the Author Contributions section (anonsuppress) is dropped.
 \documentclass[sigconf,nonacm]{acmart}
 \usepackage{booktabs, tabularx, multirow, array}
 \usepackage{tikz}
@@ -473,6 +517,7 @@
 \setcopyright{none}
 \renewcommand\footnotetextcopyrightpermission[1]{}
 \pagestyle{plain}
+\raggedbottom % avoid stretched vertical gaps from acmart's flush-bottom columns
 
 \newcommand{\VC}[1]{\texttt{VC#1}}
 \newcommand{\CC}{\texttt{CC}}
@@ -486,20 +531,26 @@
 
 \title{Visual-Conversational and Explainable AI Interface for Early Critical-Case Detection of Hemodynamic Instability and Hypertensive Crisis in Simulated IoMT Patient Monitoring}
 
-\author{Rana Ahmed}
-\affiliation{%
-  \institution{Department of Computer Science, Zewail City of Science, Technology and Innovation}
-  \city{Giza}
-  \country{Egypt}}
-
 \author{Mohamed Maher}
 \affiliation{%
   \institution{Department of Computer Science, Zewail City of Science, Technology and Innovation}
   \city{Giza}
   \country{Egypt}}
 
+\author{Rana Ahmed}
+\affiliation{%
+  \institution{Department of Computer Science, Zewail City of Science, Technology and Innovation}
+  \city{Giza}
+  \country{Egypt}}
+
+\author{Hussein Jad}
+\affiliation{%
+  \institution{Department of Computer Science, Zewail City of Science, Technology and Innovation}
+  \city{Giza}
+  \country{Egypt}}
+
 \begin{abstract}
-Continuous patient monitoring through the Internet of Medical Things (IoMT) can surface early signs of hemodynamic deterioration, yet opaque risk scores leave clinicians unable to see why a case was flagged or how it relates to clinical guidelines. We present an integrated visual-conversational and explainable AI (\sys) interface for early critical-case detection of hemodynamic instability and hypertensive crisis in simulated IoMT monitoring. A web application couples an XGBoost classifier with TreeSHAP attributions, a comparison of AI-observed feature ranges against guideline ranges, stepwise stabilization targets, and a conversational component in which an \texttt{all-MiniLM-L6-v2} semantic router sends supported analytical questions to deterministic handlers and open clinical questions to a de-identified, evidence-grounded large language model (LLM). On the deduplicated UCI Maternal Health Risk dataset (451 records, grouped split), the frozen predictor reaches a test accuracy of 0.604 and a Critical-class recall of 0.632 (95\% CI 0.400--0.846), missing 7 of 19 critical cases. TreeSHAP is statistically indistinguishable from KernelSHAP and LIME in faithfulness, more faithful than a random ranking ($p<0.001$), and the cheapest of the three. Prediction and TreeSHAP together take 7.7\,ms per record, whereas generating the core LLM executive summary accounts for about 99.8\% of the median end-to-end latency (3.1\,s; 95th percentile 10.9\,s), and evidence-grounded chat answers take longer (about 7\,s in live testing). These costs motivate asynchronous summaries with a deterministic fallback. A mixed-methods user study is specified as a protocol with testable hypotheses. The system is a research artifact, not for clinical use.
+Continuous patient monitoring through the Internet of Medical Things (IoMT) can surface early signs of hemodynamic deterioration, yet opaque risk scores leave clinicians unable to see why a case was flagged or how it relates to clinical guidelines. We present an integrated visual-conversational and explainable AI (\sys) interface for early critical-case detection of hemodynamic instability and hypertensive crisis in simulated IoMT monitoring. A web application couples an XGBoost classifier with TreeSHAP attributions, a comparison of AI-observed feature ranges against guideline ranges, stepwise stabilization targets, and a conversational component in which an \texttt{all-MiniLM-L6-v2} semantic router sends supported analytical questions to deterministic handlers and open clinical questions to a de-identified, evidence-grounded large language model (LLM). On the deduplicated UCI Maternal Health Risk dataset (451 records, grouped split), the frozen predictor reaches a test accuracy of 0.604 and a Critical-class recall of 0.632 (95\% CI 0.400--0.846), missing 7 of 19 critical cases. On the same split, logistic regression misses fewer critical cases (4 of 19) but has lower accuracy and AUROC, a guideline-threshold rule performs below the majority class, and conflicting labels on identical inputs cap attainable test accuracy at 0.792. TreeSHAP is statistically indistinguishable from KernelSHAP and LIME in faithfulness, more faithful than a random ranking ($p<0.001$), and the cheapest of the three. Prediction and TreeSHAP together take 7.7\,ms per record, whereas generating the core LLM executive summary accounts for about 99.8\% of the median end-to-end latency (3.1\,s; 95th percentile 10.9\,s), and evidence-grounded chat answers take longer (about 7\,s in live testing). These costs motivate asynchronous summaries with a deterministic fallback. A user evaluation with clinicians is planned; its hypotheses are stated but untested. The system is a research artifact, not for clinical use.
 \end{abstract}
 
 \begin{CCSXML}
@@ -542,14 +593,14 @@ Continuous monitoring generates far more alerts than clinicians can process. Ala
 \subsection{The Opacity and Interpretability Challenge}
 Clinicians ask for explanations that are contextualized to the clinical task rather than generic model outputs~\cite{tonekaboni2019clinicians,amann2020explainability,liao2020questioning}. Post-hoc feature attribution such as SHAP~\cite{lundberg2017unified} and LIME~\cite{ribeiro2016should} addresses part of this need, yet static explanation plots impose their own cognitive load~\cite{bhattacharya2023directive,rajashekar2024human}, and attribution can give a false sense of understanding~\cite{ghassemi2021false}. Conversational interfaces lower the barrier to inquiry~\cite{slack2023explaining,samimi2025visual}, and LLMs can summarize structured evidence in plain language~\cite{singhal2023large,liu2023fewshot}. However, LLMs hallucinate~\cite{ji2023survey}, add latency, and must be grounded and supervised if they are to be used near clinical decisions~\cite{bashir2026toward,samimi2025visual}.
 
-Bashir et al.~\cite{bashir2026toward} frame trustworthy digital healthcare as a convergence of IoMT (data acquisition and transport), specialized AI models (quantitative risk prediction), XAI (transparency), and LLMs (contextual reasoning and natural-language interaction). Samimi et al.~\cite{samimi2025visual} demonstrate at the interface level how a visual-conversational decision-support system can ground explanations in scientific evidence for diabetes risk. This paper connects the two: it specifies and evaluates an integrated \sys{} visual-conversational interface for \emph{dynamic} hemodynamic monitoring in simulated IoMT.
+Bashir et al.~\cite{bashir2026toward} frame trustworthy digital healthcare as a convergence of IoMT (data acquisition and transport), specialized AI models (quantitative risk prediction), XAI (transparency), and LLMs (contextual reasoning and natural-language interaction). Samimi et al.~\cite{samimi2025visual} demonstrate at the interface level how a visual-conversational decision-support system can ground explanations in scientific evidence for diabetes risk. This paper connects the two: it implements and technically evaluates an integrated \sys{} visual-conversational interface for \emph{dynamic} hemodynamic monitoring in simulated IoMT.
 
 \subsection{Gaps in Prior Visual-Conversational Decision Support}
 Samimi et al.~\cite{samimi2025visual}, the closest prior system, leaves three gaps that this work addresses.
 \begin{enumerate}
   \item \textbf{Chronic risk factors versus acute vital signs.} Their system explains risk on the Pima Indians Diabetes Database ($N=768$, a single demographic group, with slowly changing variables such as pregnancies and skinfold thickness). Acute deterioration is instead assessed from frequently updated vital signs (SBP, DBP, MAP, pulse pressure, HR, \spo, temperature). Our prototype explains vital-sign snapshots, a step towards continuous streams.
   \item \textbf{Unquantified explanation and LLM latency.} Prior visual-conversational systems evaluate the interface without quantifying stage-wise processing overhead. We model and benchmark the latency added by local SHAP attribution and grounded LLM generation in a simulated real-time monitoring workflow.
-  \item \textbf{Dataset opacity and unreported missed cases.} In their study, 8 of 30 participants distrusted the AI partly because data provenance was unclear. We audit the dataset, expose provenance and model confidence in the interface, and report missed critical cases explicitly alongside model-level metrics.
+  \item \textbf{Dataset opacity and unreported missed cases.} In their study, 8 of 30 participants distrusted the AI partly because data provenance was unclear. As a design response, which we have not yet tested with users, our interface exposes data provenance and model confidence; we also audit the dataset and report missed critical cases explicitly alongside model-level metrics and simple baselines.
 \end{enumerate}
 
 \subsection{Research Objectives}
@@ -557,24 +608,26 @@ Samimi et al.~\cite{samimi2025visual}, the closest prior system, leaves three ga
   \item \textbf{O1.} Develop a lightweight web application that visualizes simulated IoMT vital-sign snapshots of several monitored patients and AI-generated critical-case alerts.
   \item \textbf{O2.} Integrate SHAP feature attributions and an AI-observed versus guideline feature-range comparison to show which physiological factors drove an alert and whether the model agrees with clinical guidelines.
   \item \textbf{O3.} Generate grounded LLM alert summaries and support follow-up conversation constrained to measurements, attributions, and verified AHA/ESC evidence within an integrated \sys{} workflow.
-  \item \textbf{O4.} Define a three-tier evaluation separating model-level predictive performance, system-level \sys{} processing latency, and user-level alert interpretation and trust calibration.
+  \item \textbf{O4.} Technically evaluate the system at the model level (predictive performance against simple baselines and a label-noise ceiling, explainer faithfulness, and guideline range alignment) and at the system level (processing latency and query routing), and specify a user-level evaluation of alert interpretation and trust calibration as planned future work.
 \end{itemize}
 
 \subsection{Research Questions}
 \begin{description}
-  \item[RQ1 (Model-level performance).] How effectively does the underlying machine-learning model identify critical hemodynamic and hypertensive cases from physiological IoMT measurements, particularly with respect to recall and missed critical cases?
-  \item[RQ2 (User-level interpretability and decision support).] How effectively does the integrated \sys{} interface---combining SHAP visual explanations, stabilization targets, and grounded conversational Q\&A---support clinicians' speed, accuracy, and actionability in interpreting critical alerts?
-  \item[RQ3 (Evidence grounding and trust calibration).] How does juxtaposing AI-observed hemodynamic feature ranges with established AHA/ESC guideline ranges calibrate user trust in the system's alerts?
+  \item[RQ1 (Model-level performance).] How effectively does the underlying machine-learning model identify critical hemodynamic and hypertensive cases from physiological IoMT measurements, particularly with respect to recall and missed critical cases, relative to simple baselines and to the ceiling imposed by conflicting labels?
+  \item[RQ2 (Explanation faithfulness).] Which local explainer most faithfully reflects the sensitivity of the frozen predictor, and at what computational cost?
+  \item[RQ3 (Guideline range alignment).] To what extent do the feature ranges that the model learns for each class agree with established AHA/ESC guideline ranges, as measured by $\Omega_j$?
   \item[RQ4 (System-level overhead).] What end-to-end processing latency do local SHAP attribution and grounded LLM summarization and response generation introduce in a simulated real-time monitoring workflow?
+  \item[RQ5 (Query routing).] How accurately does the semantic router separate supported analytical questions from open clinical questions, and how many open questions does it misroute to deterministic handlers?
 \end{description}
+Whether the interface improves clinicians' speed, accuracy, and actionability, and whether \VC{3} calibrates their trust, are not answered in this paper; they are planned user-evaluation questions (Section~\ref{sec:hyp}).
 
 \subsection{Summary of Contributions}
 \begin{enumerate}
   \item \textit{Artifact.} An integrated \sys{} visual-conversational IoMT monitoring prototype with four visual components (\VC{1}--\VC{4}), a conversational component (\CC), and a live evaluation view.
-  \item \textit{Methodological.} A hemodynamic feature-range alignment measure ($\Omega_j$) against guideline thresholds backed by a verified evidence store, a faithfulness-based explainer selection, and a hybrid query router with de-identified, citation-verified LLM grounding.
-  \item \textit{Empirical.} A three-tier evaluation protocol, with Tier~1 (model) and Tier~2 (latency) results on the UCI Maternal Health Risk dataset and a mixed-methods user-study design adapted from Samimi et al.~\cite{samimi2025visual}.
+  \item \textit{Methodological.} A hemodynamic feature-range alignment measure ($\Omega_j$) against guideline thresholds backed by a verified evidence store, a faithfulness-based explainer selection, a hybrid query router with de-identified, citation-verified LLM grounding, and a planned (not yet conducted) mixed-methods user-evaluation design adapted from Samimi et al.~\cite{samimi2025visual}.
+  \item \textit{Empirical.} A technical evaluation on the UCI Maternal Health Risk dataset: model performance against majority-class, guideline-rule, and logistic-regression baselines and a label-noise ceiling (Tier~1), explainer faithfulness, learned-versus-guideline range alignment, stage-wise latency (Tier~2), and routing accuracy on 130 author-written queries.
 \end{enumerate}
-\textbf{Scope statement.} Tier~1 and Tier~2 results are measured and reported in Section~\ref{sec:results}. No human-participant data have been collected, and claims about user benefit appear only as hypotheses (Section~\ref{sec:hyp}).
+\textbf{Scope statement.} All results in Section~\ref{sec:results} are technical. No human-participant data have been collected, and user-level questions and hypotheses appear only as planned work (Section~\ref{sec:hyp}).
 
 %==========================================================================
 \section{Related Work and Background}
@@ -587,16 +640,16 @@ The IoMT literature organizes systems into four layers: medical things, communic
 SHAP~\cite{lundberg2017unified} attributes a prediction to features through Shapley values, with efficient exact computation for tree ensembles~\cite{lundberg2020local}. LIME~\cite{ribeiro2016should} fits local surrogates, and Integrated Gradients~\cite{sundararajan2017axiomatic} serves differentiable models. Visual analytics can make such explanations explorable in healthcare~\cite{ooge2022explaining,bhattacharya2023directive,bhattacharya2024exmos}. Clinician needs include contextualization, actionability, and alignment with domain knowledge~\cite{tonekaboni2019clinicians,amann2020explainability}. Critics warn that post-hoc explanations may not be faithful and may be misread as causal~\cite{ghassemi2021false,rudin2019stop}, which motivates our faithfulness check (Section~\ref{sec:shap}) and our non-causal framing.
 
 \subsection{Conversational XAI and LLMs in Healthcare}
-TalkToModel~\cite{slack2023explaining} maps natural-language questions to executable analyses using a fine-tuned parser. GutGPT~\cite{rajashekar2024human} augments a clinical decision-support system with an LLM and guideline retrieval, and PhysioLLM~\cite{fang2024physiollm} gives wearable-based health insights. Large language models have been evaluated on few-shot health tasks~\cite{liu2023fewshot} and on cuffless blood-pressure estimation from wearable biosignals~\cite{liu2024large}. Samimi et al.~\cite{samimi2025visual} combine visualizations with a hybrid conversational agent and evidence-grounded explanations, which we adopt as our interface blueprint. Dazeley et al.~\cite{dazeley2021levels} argue that conversational explanation requires multiple levels of reasoning, which supports our separation of deterministic analytics from open-ended LLM dialogue.
+TalkToModel~\cite{slack2023explaining} maps natural-language questions to executable analyses using a fine-tuned parser. GutGPT~\cite{rajashekar2024human} augments a clinical decision-support system with an LLM and guideline retrieval, and PhysioLLM~\cite{fang2024physiollm} gives wearable-based health insights. Large language models have been evaluated on few-shot health tasks~\cite{liu2023fewshot} and on cuffless blood-pressure estimation from wearable biosignals~\cite{liu2024large}. Samimi et al.~\cite{samimi2025visual} combine visualizations with a hybrid conversational agent and evidence-grounded explanations, which we adopt as our interface blueprint. Retrieval-augmented generation (RAG) has become a common way to ground clinical LLMs in external sources~\cite{amugongo2025retrieval}. MedGraphRAG~\cite{wu2025medgraphrag} links answers to credible medical sources through a graph index, and Gaber et al.~\cite{gaber2025evaluating} evaluated LLM and RAG workflows for triage, specialty referral, and diagnosis on 2{,}000 MIMIC emergency-department cases. Our evidence store is a deliberately small, curated alternative: the LLM receives only the statements that back the triggered thresholds, and any citation outside the store is removed. In a controlled study, He et al.~\cite{he2025conversational} found that a conversational XAI assistant brought limited gains in understanding and trust over an XAI dashboard and that LLM-enhanced conversation amplified over-reliance, a caution for conversational explanation in high-stakes settings. Dazeley et al.~\cite{dazeley2021levels} argue that conversational explanation requires multiple levels of reasoning, which supports our separation of deterministic analytics from open-ended LLM dialogue.
 
 \subsection{Evidence-Based Medicine and Trust Calibration}
-Evidence-based medicine integrates the best available evidence with clinical expertise~\cite{sackett1996evidence}, and clinical decision support is most useful when it exposes that evidence~\cite{sutton2020overview}. Linking AI outputs to biomedical literature can calibrate clinician trust~\cite{yang2023harnessing}, and clinician trust in deterioration predictors depends on transparency about data, performance, and workflow fit~\cite{schwartz2022factors}. Trust should be \emph{calibrated} rather than maximized: over-reliance on automation is a known failure mode~\cite{parasuraman2010complacency}, and explanations can increase misplaced confidence~\cite{miller2019explanation}. We therefore juxtapose model behavior with guidelines (\VC{3}) so that disagreement is visible.
+Evidence-based medicine integrates the best available evidence with clinical expertise~\cite{sackett1996evidence}, and clinical decision support is most useful when it exposes that evidence~\cite{sutton2020overview}. Linking AI outputs to biomedical literature can calibrate clinician trust~\cite{yang2023harnessing}, and clinician trust in deterioration predictors depends on transparency about data, performance, and workflow fit~\cite{schwartz2022factors}. Trust should be \emph{calibrated} rather than maximized: over-reliance on automation is a known failure mode~\cite{parasuraman2010complacency}, and explanations can increase misplaced confidence~\cite{miller2019explanation}. Kim et al.~\cite{kim2025fostering} showed that LLM explanations raise reliance on both correct and incorrect answers, whereas sources reduce over-reliance on incorrect ones; our verified citation badges follow this direction, but their effect in our interface is untested. We therefore juxtapose model behavior with guidelines (\VC{3}) so that disagreement is visible.
 
 \subsection{Research Gap and Comparative Synthesis}
 Table~\ref{tab:related} compares representative studies on seven capabilities. No prior work combines vital-sign input, early-warning targets, feature-level XAI, a conversational interface, a general-purpose LLM, evidence grounding, and explicit latency benchmarking of the integrated stack.
 
 \begin{table*}[t]
-\caption{Comparison with landmark studies. Marks reflect each work's primary contribution as we read it; survey or conceptual works are marked by what they discuss. ``Ours'' denotes the designed \sys{} system and protocol of this paper, which is not yet empirically evaluated with users.}
+\caption{Comparison with landmark studies. Marks reflect each work's primary contribution as we read it; survey or conceptual works are marked by what they discuss. For ``Ours'', \checkmark{} marks a component technically evaluated in this paper and $\circ$ a component that is implemented but not yet evaluated (LLM latency is measured, but LLM outputs and evidence grounding have not been audited). No component of ``Ours'' has been evaluated with users; a user evaluation is planned (Section~\ref{sec:hyp}).}
 \label{tab:related}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -611,9 +664,11 @@ Slack et al.~\cite{slack2023explaining} & $\times$ & $\times$ & \checkmark & \ch
 Bhattacharya et al.~\cite{bhattacharya2023directive} & $\times$ & $\times$ & \checkmark & $\times$ & $\times$ & $\times$ & $\times$ \\
 Rajashekar et al.~\cite{rajashekar2024human} & $\times$ & $\times$ & $\times$ & \checkmark & \checkmark & \checkmark & $\times$ \\
 Samimi et al.~\cite{samimi2025visual} & $\times$ & $\times$ & \checkmark & \checkmark & \checkmark & \checkmark & $\times$ \\
+Gaber et al.~\cite{gaber2025evaluating} & $\times$ & \checkmark & $\times$ & $\times$ & \checkmark & \checkmark & $\times$ \\
+Wu et al.~\cite{wu2025medgraphrag} & $\times$ & $\times$ & $\times$ & $\times$ & \checkmark & \checkmark & $\times$ \\
 Bashir et al.~\cite{bashir2026toward} & \checkmark & $\times$ & \checkmark & \checkmark & \checkmark & $\times$ & $\times$ \\
 \midrule
-\textbf{Ours (\sys)} & Partial/ Snapshot & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
+\textbf{Ours (\sys)} & Snapshot only & \checkmark & \checkmark & \checkmark & $\circ$ & $\circ$ & \checkmark \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -907,7 +962,7 @@ Endpoint & Function \\
 \label{sec:data}
 \paragraph{Primary dataset.} We use the UCI Maternal Health Risk dataset~\cite{ahmed2023maternal}, collected from IoT-based monitoring in maternal-care settings, with $N=1{,}014$ records. Its features are \texttt{Age}, \texttt{SystolicBP}, \texttt{DiastolicBP}, blood sugar (\texttt{BS}), \texttt{BodyTemp}, and \texttt{HeartRate}, with labels \textit{low risk}, \textit{mid risk}, and \textit{high risk}, which we map to Normal, Warning, and Critical. The model uses only the hemodynamic signals (SBP, DBP, HR, temperature in $^\circ$C) and the derived MAP and PP; inputs are not standardized for training, and standardization is used only for the faithfulness perturbations.
 
-\paragraph{Known limitations of this dataset.} (i) Its label is maternal risk level, a proxy for hemodynamic deterioration, not hypertensive crisis. (ii) After cleaning, SBP ranges from 70 to 160\,mmHg, DBP from 49 to 100\,mmHg, and HR from 60 to 90\,bpm, so crisis-level states are absent from the real records. (iii) The dataset contains many exact duplicates and implausible entries (e.g., HR $=7$\,bpm), which we remove before splitting to prevent leakage. (iv) It lacks \spo. Crisis states are therefore represented by four scripted, clearly labeled synthetic scenarios (Table~\ref{tab:scenarios}) used for the demonstration beds and user-study tasks. Synthetic records are never used for reported model metrics.
+\paragraph{Known limitations of this dataset.} (i) Its label is maternal risk level, a proxy for hemodynamic deterioration, not hypertensive crisis. (ii) After cleaning, SBP ranges from 70 to 160\,mmHg, DBP from 49 to 100\,mmHg, and HR from 60 to 90\,bpm, so crisis-level states are absent from the real records. (iii) The dataset contains many exact duplicates and implausible entries (e.g., HR $=7$\,bpm), which we remove before splitting to prevent leakage. (iv) It lacks \spo. Crisis states are therefore represented by four scripted, clearly labeled synthetic scenarios (Table~\ref{tab:scenarios}) used for the demonstration beds and the planned user-study tasks. Synthetic records are never used for reported model metrics.
 
 \paragraph{Secondary dataset.} MIMIC-IV~\cite{johnson2023mimic} (and eICU~\cite{pollard2018eicu}) vital-sign data would provide a richer hemodynamic test bed. Access requires credentialed use under a data-use agreement, and such data must not be sent to an external LLM API unless the agreement permits it. A secondary evaluation is therefore conditional on access and on a local or compliant LLM deployment.
 
@@ -915,6 +970,8 @@ Endpoint & Function \\
 
 \subsection{Model Selection Protocol}
 XGBoost~\cite{chen2016xgboost}, LightGBM~\cite{ke2017lightgbm}, and a random forest are compared with 5-fold stratified group cross-validation on the training and validation partitions (groups are identical input tuples). The pre-specified rule selects the model with the highest mean cross-validated Critical recall among models whose out-of-fold Critical expected calibration error (ECE) is at most 0.1. The selected model is refitted on the training partition, frozen, and used unchanged by the evaluation scripts and the live application. Explainer faithfulness (Section~\ref{sec:res-faith}) was benchmarked on XGBoost and the random forest only, not on LightGBM. The model finally frozen deviates from this rule (Section~\ref{sec:res-model}).
+
+\paragraph{Baselines.} To put the Tier~1 numbers in context, three reference models are evaluated on the same split after the predictor was frozen; they are not candidates for selection. (i) A majority-class predictor returns the most frequent training class (Normal). (ii) The guideline rule labels a record with the most severe tier of Table~\ref{tab:thresholds} across SBP, DBP, HR, temperature, MAP, and PP (\spo{} is not in the data); it is a comparator only and is never applied as an override in the application. (iii) A multinomial logistic regression uses the same six standardized features with an L2 penalty ($C=1$) and no tuning. All baselines use the same metric code, bootstrap resamples, and cross-validation folds as the tree ensembles, and differences to the ensembles are tested with a paired bootstrap on identical resamples. Because the rule yields hard labels, its AUROC is a single-operating-point value.
 
 \subsection{Integrated \sys{} System Specification}
 Table~\ref{tab:configs} summarizes the evaluated system.
@@ -935,9 +992,15 @@ Latency stages & $\Tpred + \Tshap + \Tllm$ ($T_{\text{stream}}$ not measured) \\
 \end{tabularx}
 \end{table}
 
-\subsection{Three-Tiered Evaluation Metrics}
+\subsection{Technical Evaluation Metrics}
 \subsubsection{Tier 1: Model-Level Predictive Metrics}
 On the held-out test split we report per-class and averaged precision, recall, F1-score, AUROC, and AUPRC with 95\% percentile bootstrap confidence intervals ($B=2000$, record-level resampling), and the number of \textbf{missed critical cases} $FN_{\text{critical}}$, the Critical records predicted as a lower class, since false negatives are the costliest error in early warning.
+
+\paragraph{Label-noise ceiling.} Records with identical model inputs must receive the same prediction from any deterministic classifier of those inputs. Assigning each group $g$ its most frequent label gives the highest attainable accuracy on a set of $N$ records,
+\begin{equation}
+\text{Acc}_{\max}=\frac{1}{N}\sum_{g}\max_{c}\,n_{g,c},\label{eq:ceiling}
+\end{equation}
+where $n_{g,c}$ is the number of records of class $c$ in group $g$. This is an in-sample upper bound computed with the labels, not an achievable model.
 
 \subsubsection{Explainer Faithfulness}
 TreeSHAP, KernelSHAP ($k$-means background of 10 training points), LIME (5{,}000 samples), and a random ranking are compared with Eq.~7 on the validation split, using identical noise draws for all explainers. Paired differences are tested with the Wilcoxon signed-rank test and reported with bootstrap confidence intervals.
@@ -945,19 +1008,14 @@ TreeSHAP, KernelSHAP ($k$-means background of 10 training points), LIME (5{,}000
 \subsubsection{Tier 2: System-Level Latency and Overhead Protocol}
 We record hardware, software versions, and the LLM provider and model identifier. Prediction and attribution stages are timed with Python's high-resolution \texttt{perf\_counter} clock on all 53 test records, with 10 warm-up runs and 100 timed iterations per record, single-threaded inference, and garbage collection disabled inside the timed loops. The LLM stage is timed on the core executive-summary prompt (the system prompt and the case JSON, about 436 tokens) with streaming. This prompt was measured before the grounding rules and the evidence payload were added to live calls, so it likely underestimates the latency of the current, longer prompts. Timing uses 10 class-balanced test records with 3 iterations each, reporting time to first token (TTFT), total generation time, TCP round-trip time to the provider, and prompt and completion token counts. We report median, interquartile range (IQR), and 95th percentile (P95), and Python-heap peak memory (\texttt{tracemalloc}).
 
-\subsubsection{Tier 3: User-Level Mixed-Methods Study Protocol}
-Participants evaluate the integrated \sys{} interface across a structured sequence of simulated patient cases. The target sample size will be fixed by a priori power analysis, and the study will proceed only after institutional ethics approval. Participants (nurses, physicians, or clinically trained students, with expertise recorded) complete four tasks modeled on Samimi et al.~\cite{samimi2025visual}:
-\begin{description}
-  \item[Task 1: Critical-case assessment and validation.] Participants review a flagged hemodynamic alert in the \sys{} workspace, judge whether the alert represents a true critical deterioration or a false alarm, and record their decision time ($T_{\text{human}}$) and diagnostic agreement with an expert-adjudicated clinical reference.
-  \item[Task 2A: SHAP attribution inspection (\VC{2}).] Participants identify the primary physiological drivers of a hypertensive-crisis alert and inspect the attached guideline evidence via the \texttt{?} prompts.
-  \item[Task 2B: Range validation (\VC{3}).] Participants compare the AI-observed range with the AHA/ESC range and judge whether the model is aligned.
-  \item[Task 3: Stabilization planning (\VC{4}).] Participants review stepwise targets and query the assistant for clinical verification steps.
-  \item[Task 4: Conversational exploration (\CC).] Participants ask analytical and clinical follow-up questions across the views.
-\end{description}
-After completing the tasks, participants complete 5-point Likert scales for \emph{explanation satisfaction}, \emph{understandability}, \emph{trust} (adapted from Hoffman et al.~\cite{hoffman2018metrics}), \emph{actionability} (adapted from Singh et al.~\cite{singh2024actionability}), and \emph{conversational experience quality} using the XEQ scale~\cite{wijekoon2024xeq}. Interviews and open comments are analyzed with hybrid deductive-inductive thematic coding~\cite{fereday2006demonstrating} by two coders, with agreement reported as Cohen's $\kappa$. Quantitative outcomes are analyzed with non-parametric and mixed-effects statistical models, with clinical expertise included as a covariate. To observe over-reliance~\cite{parasuraman2010complacency}, some simulated cases are deliberately low-risk or model-misclassified, and participants' agreement with incorrect predictions is recorded.
-
 \subsection{Experimental Setup}
 All experiments ran on an Intel Core i7-6700HQ CPU (2.60\,GHz, 4 cores, 8 threads) with 15.9\,GB RAM under Windows~11, without GPU, using Python 3.13.7, NumPy 2.3.5, pandas 3.1.1, scikit-learn 1.10.0, XGBoost 3.4.1, LightGBM 4.7.0, SHAP 0.54.1, and LIME 0.2.0.1. The LLM was \texttt{gemini-3.5-flash-lite} accessed through Google's OpenAI-compatible API with streaming and at most 350 output tokens for the benchmarked summary prompt. All random seeds are fixed to 42, and the code, configuration, and evaluation outputs are available from the authors on request.
+
+\subsection{Planned User Evaluation}
+\label{sec:hyp}
+Two user-level questions are deferred to a planned study and are not answered in this paper: whether the integrated interface (SHAP explanations, stabilization targets, and grounded conversation) improves clinicians' speed, accuracy, and actionability when interpreting critical alerts, and whether juxtaposing AI-observed and guideline ranges in \VC{3} calibrates their trust. The study will follow Samimi et al.~\cite{samimi2025visual} and will start only after institutional ethics approval and informed consent. Clinicians (nurses, physicians, or clinically trained students, with expertise recorded; sample size set by a priori power analysis) will validate flagged alerts on synthetic cases against an expert-adjudicated reference, inspect \VC{2}--\VC{4}, and query \CC{}; some cases will be deliberately low-risk or misclassified to expose over-reliance~\cite{parasuraman2010complacency}. Outcomes will include decision time ($T_{\text{human}}$), agreement with the reference, Likert ratings of explanation satisfaction, understandability, trust~\cite{hoffman2018metrics}, actionability~\cite{singh2024actionability}, and conversational experience (XEQ~\cite{wijekoon2024xeq}), and interviews coded thematically~\cite{fereday2006demonstrating}.
+
+The study will test five hypotheses, stated before any data collection and not verified here: alert-interpretation accuracy, including rejection of injected false alarms (H1); no added review time from asynchronous summaries (H2); positive ratings of the explanations and of the conversational experience (H3); lower trust on misclassified or low-$\Omega_j$ alerts than on well-aligned ones (H4); and rare unsupported statements in \CC{} outputs under expert audit (H5). The Critical-class $\Omega_j=0$ and the misclassified shock scenario are natural test cases for H4.
 
 %==========================================================================
 \section{Results}
@@ -1011,6 +1069,32 @@ Random forest & 0.567 $\pm$ 0.132 & 0.492 & 0.636 & 0.044 & 0.585 & 0.533 & 0.63
 
 Table~\ref{tab:model} reports the frozen predictor per class. Normal and Critical cases are separated reasonably well (AUROC 0.821 and 0.837), whereas Warning is weak (F1 0.348). Of the 7 missed critical cases, 4 were predicted as Warning and 3 as Normal (Figure~\ref{fig:cm}). Overall test accuracy is 0.604 (95\% CI 0.472--0.736), macro F1 0.564 (0.420--0.689), macro AUROC 0.770 (0.669--0.858), and macro AUPRC 0.636 (0.538--0.751). The Critical-class recall target of 0.85--0.95 is not met.
 
+\paragraph{Baselines and label-noise ceiling.} Table~\ref{tab:baselines} places the tree ensembles against the three baselines on the same test split. The majority-class predictor labels every record Normal (accuracy 0.396) and misses all 19 critical cases. The guideline rule performs below the majority class (accuracy 0.283, macro F1 0.285) and misses 13 of 19 critical cases. The cleaned data reach at most 160/100\,mmHg, so neither critical-high bound ($\ge180$ or $\ge120$\,mmHg) ever fires and 13 Critical records are labeled Warning, while the low pressures common in low-risk pregnancies (SBP $\le90$ or DBP $\le60$\,mmHg) trigger the critical-low bounds for 15 of 21 Normal records. Restricting the rule to the four measured vitals gives identical test predictions. Logistic regression finds more critical cases than any tree ensemble: Critical recall 0.789 (95\% CI 0.588--0.952) and Critical F1 0.652, missing 4 of 19, against 0.632, 0.632, and 7 of 19 for all three ensembles, at a lower Critical precision (0.556 vs.\ 0.632). The paired bootstrap difference in Critical recall versus XGBoost is $+0.158$ (95\% CI $-0.154$ to $+0.471$), so it is not statistically significant. Its cross-validated accuracy (0.618) also exceeds that of XGBoost (0.595) and LightGBM (0.590), but not that of the random forest (0.636), and its cross-validated Critical recall (0.505) matches XGBoost (0.507). The tree ensembles lead on test accuracy (XGBoost 0.604 vs.\ 0.547), macro F1 (0.564 vs.\ 0.486), and macro AUROC (0.770 vs.\ 0.671). The baselines were evaluated after the predictor was frozen, and the frozen predictor was not changed.
+
+Conflicting labels bound all of these numbers. Of the 159 distinct input tuples, 54 carry more than one label; together they hold 275 records, and 106 of the 451 records are misclassified by any deterministic function of the model inputs, giving a ceiling (Eq.~\ref{eq:ceiling}) of 0.765 on the whole dataset. On the test split (24 tuples, 6 with conflicting labels) the ceiling is 0.792, 0.19 above XGBoost. Adding Age and blood sugar, which are in the raw file but are not model inputs, to the grouping keys leaves 71 records in conflicting groups and raises the whole-dataset ceiling to 0.920. Finer keys also make groups smaller, so this bound is looser, but it indicates that most of the label conflict reflects information omitted from the model inputs rather than annotation noise.
+
+\begin{table}[t]
+\caption{Baselines, tree ensembles, and the label-noise ceiling on the same test split ($n=53$; Normal/Warning/Critical 21/13/19). C-P, C-R, C-F1: Critical precision, recall, and F1. $^\dagger$Hard labels, single operating point. $^\ddagger$In-sample upper bound (Eq.~\ref{eq:ceiling}), not a model.}
+\label{tab:baselines}
+\footnotesize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Model & Acc. & Macro F1 & C-P & C-R & C-F1 & AUROC & $FN_{\text{crit}}$ \\
+\midrule
+Majority (Normal) & 0.396 & 0.189 & 0.000 & 0.000 & 0.000 & 0.500 & 19/19 \\
+Rule (Table~\ref{tab:thresholds}) & 0.283 & 0.285 & 0.231 & 0.316 & 0.267 & 0.472$^\dagger$ & 13/19 \\
+Logistic regression & 0.547 & 0.486 & 0.556 & 0.789 & 0.652 & 0.671 & 4/19 \\
+\midrule
+\textbf{XGBoost} (frozen) & 0.604 & 0.564 & 0.632 & 0.632 & 0.632 & 0.770 & 7/19 \\
+LightGBM & 0.585 & 0.549 & 0.632 & 0.632 & 0.632 & 0.771 & 7/19 \\
+Random forest & 0.585 & 0.533 & 0.632 & 0.632 & 0.632 & 0.779 & 7/19 \\
+\midrule
+Ceiling$^\ddagger$ & 0.792 & 0.781 & -- & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.82\columnwidth]{confusion_matrix.pdf}
@@ -1037,7 +1121,7 @@ Macro & 0.566 {\tiny[0.42, 0.71]} & 0.567 {\tiny[0.44, 0.70]} & 0.564 {\tiny[0.4
 \end{tabular}
 \end{table}
 
-\subsection{Explanation Faithfulness}
+\subsection{Explanation Faithfulness (RQ2)}
 \label{sec:res-faith}
 Table~\ref{tab:faith} reports Eq.~7 on the 53 validation records. On XGBoost, TreeSHAP, KernelSHAP, and LIME are statistically indistinguishable, and all exceed the random ranking; TreeSHAP is the cheapest, so it is the default explainer. On the random forest, Faith scores are an order of magnitude lower for all explainers (TreeSHAP 0.006 vs.\ random 0.005, $p=0.96$), because its predicted probabilities barely change under $\sigma=0.05$ perturbations.
 
@@ -1058,8 +1142,8 @@ Random & 0.052 [0.029, 0.079] & $-0.064$ & $<0.001$ & -- \\
 \end{tabular}
 \end{table}
 
-\subsection{Guideline Range Alignment (RQ3)}
-Table~\ref{tab:omega} reports $R^{\text{AI}}_{j,c}$, the truncated guideline range $R^{\text{Sci}}_{j,c}$, and $\Omega_j$ for the Critical class (69 training records predicted Critical). The model's Critical region lies inside normal or warning physiology for every vital sign, so $\Omega_j=0$ throughout.\footnote{For HR, the critical guideline range ($<50$ or $>120$\,bpm) lies outside the observed data (60--90\,bpm), so the truncated $R^{\text{Sci}}$ is empty and $\Omega_j=0$ by convention.} For the Normal class (245 records), $\Omega_j=1$ for all six vitals;\footnote{For Normal-class temperature the IQR is degenerate ($[36.67, 36.67]$, because UCI temperatures are whole degrees Fahrenheit), so Eq.~9 is $0/0$; by convention $\Omega_j=1$ when the point lies inside the guideline range and 0 otherwise.} for the Warning class (31 records), $\Omega_j\le0.26$. This reflects the proxy label: ``high risk'' in this dataset denotes pregnancy risk, not hypertensive crisis. \VC{3} makes this mismatch visible to the clinician instead of hiding it.
+\subsection{Learned-Versus-Guideline Range Alignment (RQ3, \texorpdfstring{$\Omega_j$}{Omega\_j})}
+Table~\ref{tab:omega} reports $R^{\text{AI}}_{j,c}$, the truncated guideline range $R^{\text{Sci}}_{j,c}$, and $\Omega_j$ for the Critical class (69 training records predicted Critical). The model's Critical region lies inside normal or warning physiology for every vital sign, so $\Omega_j=0$ throughout.\footnote{For HR, the critical guideline range ($<50$ or $>120$\,bpm) lies outside the observed data (60--90\,bpm), so the truncated $R^{\text{Sci}}$ is empty and $\Omega_j=0$ by convention.} For the Normal class (245 records), $\Omega_j=1$ for all six vitals;\footnote{For Normal-class temperature the IQR is degenerate ($[36.67, 36.67]$, because UCI temperatures are whole degrees Fahrenheit), so Eq.~9 is $0/0$; by convention $\Omega_j=1$ when the point lies inside the guideline range and 0 otherwise.} for the Warning class (31 records), $\Omega_j\le0.26$. This reflects the proxy label: ``high risk'' in this dataset denotes pregnancy risk, not hypertensive crisis. \VC{3} is designed to make this mismatch visible to the clinician rather than hide it; whether users notice and act on it is a planned-study question (Section~\ref{sec:hyp}).
 
 \begin{table}[t]
 \caption{AI-observed versus guideline ranges for the Critical class. Guideline ranges are truncated at the observed data range; for HR, the critical range lies entirely outside the observed data (60--90\,bpm).}
@@ -1105,9 +1189,9 @@ $\Tllm$ total generation & 3{,}090 & 2{,}642 & 10{,}882 \\
 \end{tabular}
 \end{table}
 
-\subsection{Semantic Router Evaluation}
+\subsection{Semantic Router Evaluation (RQ5)}
 \label{sec:res-router}
-The router was evaluated offline on 130 labeled clinician-style queries (24 feature\_importance, 20 range\_alignment, 24 threshold\_check, 20 risk\_probability, 42 open\_ended). Labels were fixed before the router was run, and no query copies an exemplar. Intervals are 95\% percentile bootstrap intervals ($B=2{,}000$, seed 42). Table~\ref{tab:router} summarizes the results.
+The router was evaluated offline on 130 labeled, author-written queries (24 feature\_importance, 20 range\_alignment, 24 threshold\_check, 20 risk\_probability, 42 open\_ended). Labels were fixed before the router was run, and no query copies an exemplar. Intervals are 95\% percentile bootstrap intervals ($B=2{,}000$, seed 42). Table~\ref{tab:router} summarizes the results.
 
 \begin{table}[t]
 \caption{Semantic router on 130 labeled queries. Det.\ prec.: share of handler-routed queries that belong to a supported intent. OE$\rightarrow$H: open-ended queries routed to a deterministic handler. Brackets: 95\% bootstrap CI.}
@@ -1156,62 +1240,38 @@ Stable & 118/76, 74, 99, 36.8 & Normal & Normal (0.68) \\
 
 \subsection{Interpretation of Tier 1 and Tier 2 Results}
 \label{sec:latency}
-\textbf{Model (RQ1).} Recall on the Critical class (0.632) falls short of the pre-specified 0.85--0.95 target, and the confidence intervals are wide because the test split has only 19 critical records. After deduplication and grouped splitting the task is hard: 275 of the 451 clean records share their model inputs with a record of another label, which caps attainable accuracy. The scenario results show a second limit: the model has never seen crisis-range or shock-range vitals, so its outputs there are extrapolations. We keep the pure model output and expose the disagreement through \VC{1} thresholds and $\Omega_j$ rather than overriding it with rules, which also keeps the TreeSHAP attributions faithful to the deployed model. The same choice is visible in \VC{4}: for the crisis scenario, applying the first stabilization target raises the estimated model risk from 99\% to 100\%, an out-of-distribution extrapolation that the interface displays as ``$\uparrow$ Est.\ Model Risk: 99\% $\rightarrow$ 100\%'' instead of correcting it with a rule.
+\textbf{Model (RQ1).} Recall on the Critical class (0.632) falls short of the pre-specified 0.85--0.95 target, and the confidence intervals are wide because the test split has only 19 critical records. After deduplication and grouped splitting the task is hard: 275 of the 451 clean records share their model inputs with a record of another label, which caps attainable test accuracy at 0.792. The logistic-regression baseline finds more critical cases than the frozen predictor, though not significantly, which suggests that on this proxy dataset the missing inputs limit performance more than model capacity does; the guideline rule shows that the Table~\ref{tab:thresholds} thresholds do not reproduce the dataset's maternal-risk labels. The scenario results show a second limit: the model has never seen crisis-range or shock-range vitals, so its outputs there are extrapolations. We keep the pure model output and expose the disagreement through \VC{1} thresholds and $\Omega_j$ rather than overriding it with rules, which also keeps the TreeSHAP attributions faithful to the deployed model. The same choice is visible in \VC{4}: for the crisis scenario, applying the first stabilization target raises the estimated model risk from 99\% to 100\%, an out-of-distribution extrapolation that the interface displays as ``$\uparrow$ Est.\ Model Risk: 99\% $\rightarrow$ 100\%'' instead of correcting it with a rule.
 
-\textbf{Faithfulness.} Because TreeSHAP matches KernelSHAP and LIME at a fraction of their cost, it is the appropriate default when vitals are updated frequently.
+\textbf{Faithfulness (RQ2).} Because TreeSHAP matches KernelSHAP and LIME at a fraction of their cost, it is the appropriate default when vitals are updated frequently.
 
-\textbf{Latency (RQ4).} Our planning estimates expected 5--15\,ms for prediction, 35--120\,ms for TreeSHAP, and 0.8--2.2\,s for the LLM. Prediction and TreeSHAP were faster than expected, whereas the LLM was slower and had a long tail. Two design choices follow. First, LLM summaries are generated asynchronously and cached, so the dashboard and the prediction and TreeSHAP results are not blocked by the LLM; in an end-to-end check, the dashboard with four patients loaded in 217\,ms. Second, the single retry and deterministic fallback keep the interface usable during provider outages; the fallback chat answer took 41\,ms. Evidence-grounded chat answers are slower than the benchmarked summary (7.0\,s in live testing), so the chat is on-demand and never blocks the dashboard.
-
-\subsection{Expected User-Level Outcomes and Hypotheses}
-\label{sec:hyp}
-The following hypotheses are stated before data collection and are not findings.
-\begin{itemize}
-  \item \textbf{H1 (Alert interpretation accuracy).} Clinicians using the \sys{} interface achieve high critical-case validation accuracy against expert-adjudicated ground truth while rejecting deliberately injected false-positive alerts.
-  \item \textbf{H2 (Workflow responsiveness).} With asynchronous LLM summaries, clinician review time ($T_{\text{human}}$) is not increased by waiting for the LLM, and participants do not perceive the interface as slow.
-  \item \textbf{H3 (Explanation satisfaction and experience quality).} Participants report positive ratings ($\ge 4.0$ on a 5-point scale) for understandability, explanation satisfaction, actionability, and conversational experience quality (XEQ).
-  \item \textbf{H4 (Trust calibration).} Showing \VC{3} calibrates trust appropriately, meaning that participants exhibit lower trust ratings on model-misclassified alerts and on alerts with low guideline alignment ($\Omega_j$) than on well-aligned alerts.
-  \item \textbf{H5 (Hallucination safety).} Under the grounding rules, unsupported factual statements in \CC{} summaries and conversational responses remain rare, assessed by expert audit of all generated outputs against the supplied context.
-\end{itemize}
-Null or negative results on H2 and H4 are informative: they would show where conversational reading load or guideline mismatch limits practical utility in this setting. The Critical-class $\Omega_j=0$ and the misclassified shock scenario provide natural test cases for H4.
+\textbf{Latency (RQ4).} Before measurement, we expected 5--15\,ms for prediction, 35--120\,ms for TreeSHAP, and 0.8--2.2\,s for the LLM. Prediction and TreeSHAP were faster than expected, whereas the LLM was slower and had a long tail. Two design choices follow. First, LLM summaries are generated asynchronously and cached, so the dashboard and the prediction and TreeSHAP results are not blocked by the LLM; in an end-to-end check, the dashboard with four patients loaded in 217\,ms. Second, the single retry and deterministic fallback keep the interface usable during provider outages; the fallback chat answer took 41\,ms. Evidence-grounded chat answers are slower than the benchmarked summary (7.0\,s in live testing), so the chat is on-demand and never blocks the dashboard.
 
 \subsection{Limitations and Ethical and Clinical Safeguards}
 \label{sec:limits}
+\paragraph{Scope of evaluation.} This paper reports a technical evaluation only: model performance on a public proxy dataset, explainer faithfulness, learned-versus-guideline range agreement ($\Omega_j$), stage-wise latency on one workstation with one LLM provider, and routing accuracy on 130 author-written queries. No clinician or other participant has used the system, so we make no claim about interpretation accuracy, decision time, trust calibration, or workload. Independent clinicians have not yet reviewed the thresholds, evidence statements, or \VC{4} targets, and LLM outputs have not been audited for factual accuracy. Clinician oversight is a design requirement of the interface, not an evaluated property.
 \paragraph{Simulation and data.} Simulated vitals lack sensor noise, motion artifacts, missing data, and drift, and the maternal-health data are a proxy for general hemodynamic deterioration with no crisis-range records (Section~\ref{sec:data}). The test split is small (53 records, 19 critical), so confidence intervals are wide. Performance on real IoMT streams may differ, and conclusions do not transfer to patients.
-\paragraph{Model selection.} The frozen XGBoost predictor deviates from the pre-specified selection rule: the random forest and LightGBM had higher cross-validated Critical recall, and the random forest also had better calibration, macro F1, and accuracy (Section~\ref{sec:res-model}). Part of the justification uses the test split, so test estimates of the frozen model are not fully independent of selection, and faithfulness was not benchmarked on LightGBM.
+\paragraph{Model selection.} The frozen XGBoost predictor deviates from the pre-specified selection rule: the random forest and LightGBM had higher cross-validated Critical recall, and the random forest also had better calibration, macro F1, and accuracy (Section~\ref{sec:res-model}). Part of the justification uses the test split, so test estimates of the frozen model are not fully independent of selection, and faithfulness was not benchmarked on LightGBM. A logistic-regression baseline, evaluated after freezing, finds more critical cases (15 vs.\ 12 of 19) at lower accuracy and AUROC; the difference is not statistically significant, and the predictor was not changed.
 \paragraph{Statistical method.} Bootstrap confidence intervals resample records, although records with identical inputs are correlated; the intervals may therefore be too narrow. In the faithfulness test, MAP and PP are perturbed independently of SBP and DBP, which can produce physiologically inconsistent inputs.
 \paragraph{Explanations.} SHAP describes model behavior, not physiological causation, and correlated features (SBP, DBP, MAP, PP) share attribution in ways that can mislead. Faithfulness scores validate sensitivity, not clinical truth. \VC{4} targets are model-derived suggestions for clinician verification, never treatment orders.
-\paragraph{LLM boundaries.} The LLM is restricted to supplied context and verified evidence, yet it can still misstate numbers or over-generalize, so structured values are always displayed alongside text. Unverified citations are removed automatically, but the evidence store is manually curated, small, and must be maintained as guidelines change. The router uses the off-the-shelf \texttt{all-MiniLM-L6-v2} model with hand-written exemplars and no clinical fine-tuning. On a small labeled set of 130 queries it sends 34 of 88 supported questions to the LLM, and its feature\_importance recall is low (0.417) (Section~\ref{sec:res-router}).
-\paragraph{Human evaluation.} No human user evaluation has been conducted yet. The Tier~3 study and hypotheses H1--H5 are deferred to the next phase, after ethics approval.
+\paragraph{LLM boundaries.} The LLM is restricted to supplied context and verified evidence, yet it can still misstate numbers or over-generalize, so structured values are always displayed alongside text. Unverified citations are removed automatically, but the evidence store is manually curated, small, and must be maintained as guidelines change. The router uses the off-the-shelf \texttt{all-MiniLM-L6-v2} model with hand-written exemplars and no clinical fine-tuning. On a small set of 130 author-written queries it sends 34 of 88 supported questions to the LLM, and its feature\_importance recall is low (0.417) (Section~\ref{sec:res-router}).
 \paragraph{Privacy and regulation.} Only public, de-identified data are used. Every outbound LLM message is built in one function that replaces the patient identifier with a pseudonym and removes name, bed, age, and gender, including from chat history and questions; an automated check found no identifier in the prompts of the four demonstration patients. Any deployment would require HIPAA/GDPR-compliant handling, local or contractually compliant LLM hosting, audit logging, and regulatory assessment.
-\paragraph{Scope.} The system is a research artifact, not a medical device, and does not diagnose or recommend treatment. A clinician remains in the loop, and outputs are evidence-supported alerts. Any user study requires ethics approval and informed consent.
+\paragraph{Scope.} The system is a research artifact, not a medical device, and does not diagnose or recommend treatment. Keeping a clinician in the loop and presenting outputs as evidence-supported alerts are design requirements of the interface rather than evaluated properties. Any user study requires ethics approval and informed consent.
 
 %==========================================================================
 \section{Conclusion and Future Work}
 %==========================================================================
-This paper bridges the macro-level IoMT--LLM--XAI vision of Bashir et al.~\cite{bashir2026toward} and the micro-level visual-conversational decision-support design of Samimi et al.~\cite{samimi2025visual} in an integrated \sys{} prototype for early critical-case detection of hemodynamic instability and hypertensive crisis. On deduplicated UCI data, the frozen XGBoost predictor reaches moderate accuracy (0.604) and misses 7 of 19 critical cases, and its learned ranges for the Critical class do not overlap the guideline crisis ranges ($\Omega_j=0$). TreeSHAP is the most efficient faithful explainer, and the ML and XAI core is fast (7.7\,ms) while the LLM dominates latency (median 3.1\,s), which supports asynchronous, fallback-protected summaries. On 130 labeled queries, the semantic router reaches 0.654 accuracy at the conservative $\tau=0.55$, with 0.915 deterministic routing precision. Human user evaluation is deferred to the next phase. Next steps are expert review of the thresholds and evidence store, the Tier~3 user study under ethics approval, and better feature\_importance recall in the router, together with margin-based routing that requires a clear gap between the two most similar intents. Longer-term directions include training on hemodynamic data with crisis-range records (e.g., credentialed ICU data), edge-deployed small language models to remove external API dependence and latency, multimodal fusion with PPG/ECG waveforms, and expertise-adaptive interfaces.
+This paper bridges the macro-level IoMT--LLM--XAI vision of Bashir et al.~\cite{bashir2026toward} and the micro-level visual-conversational decision-support design of Samimi et al.~\cite{samimi2025visual} in an integrated \sys{} prototype for early critical-case detection of hemodynamic instability and hypertensive crisis. On deduplicated UCI data, the frozen XGBoost predictor reaches moderate accuracy (0.604) and misses 7 of 19 critical cases. A logistic-regression baseline misses 4 of 19 at lower accuracy and AUROC (the Critical-recall difference is not significant), a guideline-threshold rule falls below the majority class, and conflicting labels cap attainable test accuracy at 0.792. The model's learned ranges for the Critical class do not overlap the guideline crisis ranges ($\Omega_j=0$). TreeSHAP is the most efficient faithful explainer, and the ML and XAI core is fast (7.7\,ms) while the LLM dominates latency (median 3.1\,s), which supports asynchronous, fallback-protected summaries. On 130 author-written queries, the semantic router reaches 0.654 accuracy at the conservative $\tau=0.55$, with 0.915 deterministic routing precision. All of these results are technical; no user evaluation has been conducted.
 
+\paragraph{Future work: planned human evaluation.} Each step is conditional on the previous one: (1) expert review of thresholds, evidence store, and \VC{4} targets; (2) after institutional ethics approval and informed consent, a small formative think-aloud study with clinicians on synthetic scenarios; (3) the mixed-methods study testing H1--H5, with sample size set by power analysis. All studies use synthetic or de-identified cases, and no participant decision affects patient care. Clinical use would further require validation on real monitoring data, silent-mode prospective evaluation within existing workflows, EHR/monitor integration, and regulatory assessment as software as a medical device.
+
+\paragraph{Further directions.} The router needs better feature\_importance recall and margin-based routing that requires a clear gap between the two most similar intents. Longer-term directions include training on hemodynamic data with crisis-range records (e.g., credentialed ICU data), edge-deployed small language models to remove external API dependence and latency, multimodal fusion with PPG/ECG waveforms, and expertise-adaptive interfaces.
+
+\begin{anonsuppress}
 \section*{Author Contributions}
-Rana Ahmed and Mohamed Maher jointly conceived the study and designed the system and its three-tier evaluation. Both authors implemented and evaluated the prototype, wrote and revised the manuscript, and approved the final version.
+Mohamed Maher and Rana Ahmed conceived the study, designed and implemented the system, carried out the technical evaluation, and wrote and revised the manuscript. Hussein Jad supervised the work, providing academic guidance and reviewing the manuscript. All authors approved the final version.
+\end{anonsuppress}
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{\jobname}
 
-\appendix
-\section{Project Timeline}
-Table~\ref{tab:timeline} summarizes the three project phases and their status.
-
-\noindent\begin{minipage}{\columnwidth}
-\captionof{table}{Project timeline by phase.}
-\label{tab:timeline}
-\small
-\begin{tabularx}{\columnwidth}{@{}l>{\raggedright\arraybackslash}X l@{}}
-\toprule
-Phase & Milestones & Status \\
-\midrule
-1 (Week 7) & Problem statement, research questions and objectives, literature review and gap, methodology and three-tier evaluation design, interface concept, first prototype & Done \\
-2 (Week 12) & FastAPI/React prototype; UCI data audit and grouped split; Tier~1 model comparison; faithfulness benchmark; Tier~2 latency benchmark; evidence store, PII stripping, semantic router, fallback; router evaluation on 130 labeled queries; paper draft & Done \\
-3 (Week 14) & Expert review of thresholds and evidence store; user study (after ethics approval); final paper, venue formatting, similarity check, submission & In progress \\
-\bottomrule
-\end{tabularx}
-\end{minipage}
 \end{document}
