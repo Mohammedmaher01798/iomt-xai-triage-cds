@@ -19,7 +19,7 @@ FastAPI backend ──► XGBoost classifier (frozen) ──► TreeSHAP attribu
 
 - **Thresholds:** `config/thresholds.json` is the single source of truth (paper Table 2). It is read by the backend, the frontend and the alignment module.
 - **No rule-based override:** the triage status is the pure model output. Guideline disagreement is shown in the UI (VC1 thresholds, VC3 Ω_j) instead of being overridden.
-- **LLM privacy:** every outbound prompt is built in `report_engine.build_llm_messages()`. The patient id becomes a salted-hash pseudonym, and name, bed, age and gender are removed. Citations not in the evidence store are stripped.
+- **LLM privacy:** every outbound prompt is built in `report_engine.build_llm_messages()`. The patient id becomes a salted-hash pseudonym, and name, bed, age and gender are removed, also from typed questions (`demographics.py`). Citations not in the evidence store are stripped.
 - **Graceful degradation:** HTTP 408/429/5xx get one retry, then a deterministic answer or template summary is used.
 
 ## Repository layout
@@ -41,6 +41,7 @@ Requirements: Python 3.13, Node.js 20+, MongoDB running locally on port 27017, a
 cd medtriage-backend
 python -m pip install -r requirements.txt
 copy ..\.env.example .env        # then put your own LLM key in .env
+python passwords.py              # choose the demo sign-in password (only its hash is saved in .env)
 python -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
@@ -59,7 +60,7 @@ npm install
 npm run dev                      # http://127.0.0.1:5175
 ```
 
-Demo sign-in: staff ID `MED-402` (or `dr.ahmed.mansour@hospital.med.eg`). Known limitation: the password is not verified yet.
+Demo sign-in: staff ID `MED-402` (or `dr.ahmed.mansour@hospital.med.eg`). The password is the one you set with `python passwords.py` (see step 1). A wrong password is rejected.
 
 ## Data
 
@@ -121,5 +122,5 @@ Hardware used for the paper: Intel Core i7-6700HQ, 16 GB RAM, Windows 11, CPU on
 - Labels are maternal-risk levels, a proxy for hemodynamic deterioration. The real data contain no crisis-range vitals, so crisis predictions are extrapolations.
 - The test split is small (53 rows, 19 Critical), so confidence intervals are wide.
 - The semantic router has not yet been evaluated on a labeled query set.
-- Sign-in does not verify passwords. Do not deploy.
+- Sign-in checks the password, but the API has no session tokens or authorisation, so any local client can call it. Do not deploy.
 - No MQTT/FHIR transport or timed stream replay. Vitals are entered or edited per case.

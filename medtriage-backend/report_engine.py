@@ -35,6 +35,7 @@ import evidence
 import llm_client
 import router
 import thresholds
+from demographics import strip_demographics
 from ml_model import get_model
 
 # --------------------------------------------------------------------------
@@ -698,6 +699,11 @@ def deidentify(text: str, patient: dict) -> str:
     return out
 
 
+def deidentify_free_text(text: str, patient: dict) -> str:
+    """Questions and chat history: also remove the age and gender a user may have typed (demographics.py)."""
+    return strip_demographics(deidentify(text, patient))
+
+
 def _llm_context(patient: dict) -> str:
     """Outbound LLM payload: anonymized id, vitals, model output + TreeSHAP, guideline/evidence context.
     No name, bed, age, gender or hospital id."""
@@ -749,19 +755,22 @@ def build_llm_messages(patient: dict, question: Optional[str] = None, history: O
         msgs = sys_msgs + [{"role": "user", "content": data},
                            {"role": "assistant", "content": "Understood. I will answer using only this data."}]
         for m in (history or [])[-6:]:
-            msgs.append({"role": "assistant" if m.get("sender") == "ai" else "user", "content": m.get("text", "")})
-        msgs.append({"role": "user", "content": question})
-    # final PII guard over every message (history and question are free text)
+            msgs.append({"role": "assistant" if m.get("sender") == "ai" else "user", "content": deidentify_free_text(m.get("text", ""), patient)})
+        msgs.append({"role": "user", "content": deidentify_free_text(question, patient)})
+    # final PII guard over every message
     return [{"role": m["role"], "content": deidentify(m["content"], patient)} for m in msgs]
 
 
 def contains_pii(messages: List[dict], patient: dict) -> List[str]:
-    """Used by the smoke test: PII terms still present in an outbound prompt (should be empty)."""
+    """Used by the smoke test: identifiers, age or gender still present in an outbound prompt (should be empty).
+    Age and gender are checked in the free-text messages; system prompts and the case JSON never contain them."""
     blob = "\n".join(m["content"] for m in messages)
     found = [t for t in _pii_terms(patient) if re.search(_term_re(t), blob, flags=re.I)]
     ini = _initials_term(patient)
     if ini and re.search(_term_re(ini), blob):
         found.append(ini)
+    free_text = [m["content"] for m in messages if m["role"] != "system" and not m["content"].startswith("PATIENT DATA")]
+    found += [f"age/gender: {t}" for t in free_text if strip_demographics(t) != t]
     return found
 
 
@@ -980,6 +989,6 @@ def signoff_note_messages(patient: dict, note: str, signed_by: str, event_id: Op
         dict(sender="doctor", author=f"{signed_by} (Physician Override / Note) • {at or 'Just now'}", text=f"📝 Clinical Override / Note: {note}"),
         dict(sender="ai", author="System • Audit log entry (not an AI answer)",
              text=f"• Physician note recorded for {patient['name']} (#{patient['id']}): \"{note}\"{ref}.\n"
-                  f"• Signed by: {signed_by} (identity not verified: this prototype has no authentication).\n"
+                  f"• Signed by: {signed_by} (identity not verified by the API: no session tokens).\n"
                   f"• Each sign-off is appended to the patient's audit trail; earlier entries are never overwritten."),
     ]

@@ -4,34 +4,36 @@ import checkboxChecked from '../assets/checkbox-checked.svg';
 
 export default function Screen1Login({ apiBase, onSignIn }) {
   const [email, setEmail] = useState('dr.ahmed.mansour@hospital.med.eg');
-  const [password, setPassword] = useState('123456');
+  const [password, setPassword] = useState('');
   const [keepActive, setKeepActive] = useState(true);
   const [loginError, setLoginError] = useState('');
 
+  const [submitting, setSubmitting] = useState(false);
+
+  // The dashboard opens only after the backend has confirmed the account and the password.
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setLoginError('');
-    if (!apiBase) {
-      onSignIn();
-      return;
-    }
+    setSubmitting(true);
     try {
       const res = await fetch(`${apiBase}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ identifier: email, password }),
       });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        setLoginError(err.detail || 'Invalid Medical Staff ID or password.');
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.authenticated && data.doctor) {
+        onSignIn(data.doctor);
         return;
       }
-      const data = await res.json().catch(() => ({}));
-      // The signed-in account is used as the (unverified) actor in sign-offs and the audit trail
-      onSignIn(data.doctor || null);
+      setLoginError(
+        typeof data.detail === 'string' ? data.detail : 'Sign-in failed because of a server error. Please try again.'
+      );
     } catch {
-      onSignIn(null);
+      setLoginError('Cannot reach the server, so you are not signed in. Check that the backend is running, then try again.');
     }
+    setSubmitting(false);
   };
 
   return (
@@ -165,23 +167,24 @@ export default function Screen1Login({ apiBase, onSignIn }) {
           </div>
 
           {loginError && (
-            <div className="bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-[12px] font-semibold px-3 py-2 rounded-[8px]">
+            <div role="alert" className="bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-[12px] font-semibold px-3 py-2 rounded-[8px]">
               {loginError}
             </div>
           )}
 
           <button
             type="submit"
-            className="bg-[#0284C7] hover:bg-[#0369A1] transition-colors flex h-[50px] items-center justify-center px-[24px] py-[14px] rounded-[10px] w-full cursor-pointer"
+            disabled={submitting}
+            className="disabled:opacity-60 bg-[#0284C7] hover:bg-[#0369A1] transition-colors flex h-[50px] items-center justify-center px-[24px] py-[14px] rounded-[10px] w-full cursor-pointer"
           >
             <span className="font-semibold text-[15px] text-white whitespace-pre">
-              {'Sign In to Patient Triage Dashboard  →'}
+              {submitting ? 'Signing in…' : 'Sign In to Patient Triage Dashboard  →'}
             </span>
           </button>
         </form>
 
         <p className="font-normal text-[#64748B] text-[12px]">
-          Demo login: the prototype does not verify passwords. Use only synthetic data.
+          Demo account. The password is checked, but this prototype has no session security. Use only synthetic data.
         </p>
       </div>
     </div>

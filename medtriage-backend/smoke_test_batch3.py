@@ -134,14 +134,20 @@ def main():
           path=("llm" if "llmFallback" not in r2 else f"fallback: {r2['llmFallback']}"), author=ai2["author"],
           removed_citations=r2.get("removedCitations"), http_ms=t_opn, answer_preview=ai2["text"][:160])
 
-    # 7) PII-free outbound prompts (every patient; summary + chat prompt with a history that names the patient)
+    # 7) PII-free outbound prompts (every patient; summary + chat prompt with a history that names the patient
+    #    and free text that states the age and gender)
     import report_engine as re_
     leaks = {}
     for p in pts:
         hist = [{"sender": "doctor", "text": f"Check {p['name']} in {p['bed']} (#{p['id']})"},
                 {"sender": "ai", "text": f"• Physician note recorded for {p['name']} (#{p['id']})"}]
-        for msgs in (re_.build_llm_messages(p), re_.build_llm_messages(p, f"How is {p['name'].split()[0]} doing?", hist)):
+        hist += [{"sender": "doctor", "text": f"Age {p['age']}, sex {p['gender'][0]}. She is {p['age']} and her BP changed."}]
+        q_demo = f"Is this expected for a {p['age']}-year-old {p['gender'].lower()} ({p['age']}{p['gender'][0]})?"
+        for msgs in (re_.build_llm_messages(p), re_.build_llm_messages(p, f"How is {p['name'].split()[0]} doing?", hist),
+                     re_.build_llm_messages(p, q_demo, hist)):
             found = re_.contains_pii(msgs, p)
+            free = " ".join(m["content"] for m in msgs[3:])  # independent check: no filter code involved
+            found += [t for t in (str(p["age"]), "male", " she ", " her ") if t in f" {free.lower()} "]
             if found:
                 leaks[p["id"]] = found
     check("llm_prompts_pii_free", not leaks, patients=len(pts), leaks=leaks,

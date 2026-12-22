@@ -807,7 +807,7 @@ In a deployment this would page the ICU rapid response team for ${patient.name} 
               </summary>
               <p className="text-[10.5px] text-[#64748B] mt-1">
                 Entries are only appended, never overwritten. Names are the signed-in demo account and are
-                not verified (this prototype has no authentication).
+                not verified by the API (it has no session tokens).
               </p>
               <ul className="flex flex-col gap-1 mt-1 max-h-[160px] overflow-y-auto pr-1">
                 {(patient.auditTrail || []).length === 0 && (

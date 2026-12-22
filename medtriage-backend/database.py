@@ -1,7 +1,8 @@
-import hashlib
 import os
 from datetime import datetime, timezone
 from pymongo import MongoClient
+
+from passwords import ENV_KEY, is_valid_hash
 
 MONGO_URI = os.getenv("MONGO_URI", "mongodb://127.0.0.1:27017")
 DB_NAME = os.getenv("MONGO_DB_NAME", "medtriage_db")
@@ -17,8 +18,7 @@ chat_col = db["chat_messages"]
 audit_col = db["audit_log"]
 
 
-def hash_password(password: str) -> str:
-    return hashlib.sha256(password.encode("utf-8")).hexdigest()
+DEMO_STAFF_ID = "MED-402"
 
 
 INITIAL_PATIENTS = [
@@ -81,14 +81,21 @@ def seed_database():
     if doctors_col.count_documents({}) == 0:
         doctors_col.insert_one(
             {
-                "staff_id": "MED-402",
+                "staff_id": DEMO_STAFF_ID,
                 "email": "dr.ahmed.mansour@hospital.med.eg",
                 "name": "Dr. Ahmed Mansour",
                 "department": "Hemodynamic & ICU Monitoring",
-                "password_hash": hash_password("123456"),
+                "password_hash": None,  # set below from DEMO_PASSWORD_HASH; without it nobody can sign in
                 "created_at": datetime.now(timezone.utc).isoformat(),
             }
         )
+
+    # The demo password is configured outside the source code (python passwords.py writes the hash to .env).
+    configured = (os.getenv(ENV_KEY) or "").strip()
+    if is_valid_hash(configured):
+        doctors_col.update_one({"staff_id": DEMO_STAFF_ID}, {"$set": {"password_hash": configured}})
+    elif configured:
+        print(f"[auth] {ENV_KEY} is not a valid hash and was ignored. Create one with: python passwords.py")
 
     if patients_col.count_documents({}) == 0:
         patients_col.insert_many(INITIAL_PATIENTS)

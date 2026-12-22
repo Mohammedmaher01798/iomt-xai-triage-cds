@@ -6,6 +6,7 @@ from typing import List, Optional
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, model_validator
+from pymongo.errors import PyMongoError
 
 from database import (
     DB_NAME,
@@ -18,6 +19,7 @@ from database import (
     signoffs_col,
 )
 from ml_model import get_model
+import passwords
 import thresholds
 from synthetic_scenarios import list_scenarios
 import llm_client
@@ -87,7 +89,7 @@ UNVERIFIED_ACTOR = "unidentified user"
 
 
 class VitalsUpdatePayload(VitalsPayload):
-    # Who changed the vitals (as claimed by the signed-in UI; not verified: the prototype has no authentication)
+    # Who changed the vitals (as claimed by the signed-in UI; not verified: the API has no session tokens)
     updatedBy: Optional[str] = None
 
 
@@ -150,7 +152,7 @@ def _audit(patient_id: str, action: str, actor: Optional[str], details: dict) ->
         "at": now.isoformat(),
         "action": action,
         "actor": (actor or "").strip() or UNVERIFIED_ACTOR,
-        "actorVerified": False,  # no authentication in this prototype
+        "actorVerified": False,  # sign-in checks the password, but the API has no session tokens
         "details": details,
     }
     audit_col.insert_one(dict(entry))
@@ -231,13 +233,21 @@ def login_doctor(payload: LoginRequest):
     if not ident or not payload.password.strip():
         raise HTTPException(status_code=400, detail="Email/Staff ID and password are required.")
 
-    doc = doctors_col.find_one(
-        {"$or": [{"email": ident}, {"staff_id": payload.identifier.strip().upper()}]},
-        {"_id": 0, "password_hash": 0},
-    )
-    if not doc:
-        raise HTTPException(status_code=401, detail="Invalid Medical Staff ID or email.")
+    try:
+        doc = doctors_col.find_one({"$or": [{"email": ident}, {"staff_id": payload.identifier.strip().upper()}]}, {"_id": 0})
+    except PyMongoError:
+        raise HTTPException(status_code=503, detail="Sign-in is unavailable: the database cannot be reached.")
 
+    stored = doc.pop("password_hash", None) if doc else passwords.DUMMY_HASH
+    if doc and not stored:
+        raise HTTPException(status_code=503, detail="Sign-in is not set up: run 'python passwords.py' in "
+                                                    "medtriage-backend, then restart the backend.")
+    # Same answer for an unknown account and a wrong password, so the reply does not reveal which IDs exist.
+    if not passwords.verify_password(payload.password, stored) or not doc:
+        raise HTTPException(status_code=401, detail="Invalid staff ID, email or password.")
+
+    if passwords.is_legacy_hash(stored):  # older databases: replace the unsalted SHA-256 hash
+        doctors_col.update_one({"staff_id": doc["staff_id"]}, {"$set": {"password_hash": passwords.hash_password(payload.password)}})
     return {"authenticated": True, "doctor": doc}
 
 
@@ -285,7 +295,7 @@ def get_patient_audit(patient_id: str, limit: int = 100):
     if not patients_col.find_one({"id": patient_id}, {"_id": 1}):
         raise HTTPException(status_code=404, detail="Patient not found")
     return {"patient_id": patient_id, "entries": _audit_trail(patient_id, max(1, min(limit, 1000))),
-            "note": "Entries are appended only. Actors are as reported by the UI and are not verified (no authentication)."}
+            "note": "Entries are appended only. Actors are as reported by the UI and are not verified by the API (no session tokens)."}
 
 
 @app.get("/api/evidence")

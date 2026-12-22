@@ -74,8 +74,8 @@ export default function App() {
   const [patients, setPatients] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [backendState, setBackendState] = useState('loading'); // 'loading' | 'online' | 'offline'
-  // Signed-in account from /auth/login. Used as the actor in sign-offs and the audit trail
-  // (not verified by the backend: the prototype has no authentication).
+  // Signed-in account from /auth/login (the backend checks the password). Used as the actor in sign-offs and
+  // the audit trail, where it stays marked as unverified: the API has no session tokens.
   const [doctor, setDoctor] = useState(null);
   const actorName = doctor?.name || UNVERIFIED_ACTOR;
   const vitalsSeq = useRef({}); // latest PUT per patient, to ignore stale responses
@@ -98,10 +98,6 @@ export default function App() {
       })
       .catch(() => setBackendState('offline'));
   };
-
-  useEffect(() => {
-    loadPatients();
-  }, []);
 
   // Poll for LLM summaries that are still being generated in the background. Only the summary fields
   // are merged, and only if the vitals have not changed since the request was made.
@@ -230,9 +226,9 @@ export default function App() {
         <Screen1Login
           apiBase={API_BASE}
           onSignIn={(doc) => {
-            setDoctor(doc || null);
+            setDoctor(doc);
             setCurrentScreen('dashboard');
-            if (backendState !== 'online') loadPatients();
+            loadPatients(); // patient data is requested only after a successful sign-in
           }}
         />
       )}
@@ -247,6 +243,7 @@ export default function App() {
           onOpenEvaluation={() => setCurrentScreen('evaluation')}
           onSignOut={() => {
             setDoctor(null);
+            setPatients([]);
             setCurrentScreen('login');
           }}
         />
