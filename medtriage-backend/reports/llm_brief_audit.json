@@ -1,0 +1,235 @@
+{
+  "run_at": "2026-12-24T10:01:25.487493+00:00",
+  "beds_with_signal": 7,
+  "llm_texts": 7,
+  "llm_texts_without_flags": 7,
+  "items": [
+    {
+      "id": "PT-8829",
+      "scenario": "SYN-SHOCK",
+      "source": "llm:gemini-3.5-flash-lite",
+      "lines": [
+        {
+          "label": "Now",
+          "text": "SBP 84/50 mmHg, MAP 61 mmHg, HR 128 bpm, SpO2 89%.",
+          "tags": [
+            "NEWS2 (RCP 2017)",
+            "SSC 2021"
+          ]
+        },
+        {
+          "label": "AI model",
+          "text": "AI model predicts Normal, which does not fit the critical guideline check.",
+          "tags": []
+        },
+        {
+          "label": "First step",
+          "text": "Restore MAP from 61 → ≥ 73 mmHg (BP ~96/62) via clinician-verified fluid responsiveness assessment.",
+          "tags": []
+        }
+      ],
+      "flags": [],
+      "logit_mentions": 0,
+      "log_odds_mentions": 0,
+      "log_odds_negated": 0,
+      "numbers_checked": 11,
+      "citations": [
+        "NEWS2 (RCP 2017)",
+        "SSC 2021"
+      ],
+      "verifier_removed_markers": 0
+    },
+    {
+      "id": "PT-8841",
+      "scenario": "SYN-CRISIS",
+      "source": "llm:gemini-3.5-flash-lite",
+      "lines": [
+        {
+          "label": "Now",
+          "text": "BP is 188/124 mmHg, MAP is 145 mmHg, and HR is 112 bpm.",
+          "tags": [
+            "AHA 2020 ACLS",
+            "AHA/ACC 2017",
+            "ESH 2023"
+          ]
+        },
+        {
+          "label": "AI model",
+          "text": "The AI model predicts Critical, which matches the guideline check.",
+          "tags": []
+        },
+        {
+          "label": "First step",
+          "text": "Verify bilateral cuff placement and target a staged 15 to 20 percent MAP reduction.",
+          "tags": []
+        }
+      ],
+      "flags": [],
+      "logit_mentions": 0,
+      "log_odds_mentions": 0,
+      "log_odds_negated": 0,
+      "numbers_checked": 9,
+      "citations": [
+        "AHA 2020 ACLS",
+        "AHA/ACC 2017",
+        "ESH 2023"
+      ],
+      "verifier_removed_markers": 0
+    },
+    {
+      "id": "PT-8790",
+      "scenario": "SYN-STAGE2",
+      "source": "llm:gemini-3.5-flash-lite",
+      "lines": [
+        {
+          "label": "Now",
+          "text": "SBP is 154 mmHg, DBP is 92 mmHg, and MAP is 113 mmHg.",
+          "tags": [
+            "WHO 2021"
+          ]
+        },
+        {
+          "label": "AI model",
+          "text": "The AI model predicts Critical, which does not fit the guideline check.",
+          "tags": []
+        },
+        {
+          "label": "First step",
+          "text": "Moderate Priority (Next 2–4 Hours): Re-verify resting BP after 15 min rest and target MAP 113 → ~103 mmHg (BP ~138/86).",
+          "tags": []
+        }
+      ],
+      "flags": [],
+      "logit_mentions": 0,
+      "log_odds_mentions": 0,
+      "log_odds_negated": 0,
+      "numbers_checked": 11,
+      "citations": [
+        "WHO 2021"
+      ],
+      "verifier_removed_markers": 0
+    },
+    {
+      "id": "PT-8802",
+      "scenario": "SYN-FEVER",
+      "source": "llm:gemini-3.5-flash-lite",
+      "lines": [
+        {
+          "label": "Now",
+          "text": "HR 104 bpm and Temp 38.4 °C are past guideline limits.",
+          "tags": [
+            "AHA 2020 ACLS",
+            "NEWS2 (RCP 2017)"
+          ]
+        },
+        {
+          "label": "AI model",
+          "text": "The AI model predicted Warning, which fits the guideline check.",
+          "tags": []
+        },
+        {
+          "label": "First step",
+          "text": "Immediate Target: Correct out-of-range parameters (Elevated Heart Rate, Fever) toward guideline normal bounds.",
+          "tags": []
+        }
+      ],
+      "flags": [],
+      "logit_mentions": 0,
+      "log_odds_mentions": 0,
+      "log_odds_negated": 0,
+      "numbers_checked": 4,
+      "citations": [
+        "AHA 2020 ACLS",
+        "NEWS2 (RCP 2017)"
+      ],
+      "verifier_removed_markers": 0
+    },
+    {
+      "id": "PT-8836",
+      "scenario": "SYN-STABLE-3",
+      "source": "llm:gemini-3.5-flash-lite",
+      "lines": [
+        {
+          "label": "Now",
+          "text": "All readings are in range.",
+          "tags": []
+        },
+        {
+          "label": "AI model",
+          "text": "The predicted class is Normal, and it fits the guideline check.",
+          "tags": []
+        },
+        {
+          "label": "First step",
+          "text": "Routine Maintenance: Continue standard periodic IoMT observation; no hemodynamic stabilization intervention required.",
+          "tags": []
+        }
+      ],
+      "flags": [],
+      "logit_mentions": 0,
+      "log_odds_mentions": 0,
+      "log_odds_negated": 0,
+      "numbers_checked": 0,
+      "citations": [],
+      "verifier_removed_markers": 0
+    },
+    {
+      "id": "PT-8755",
+      "scenario": "SYN-STABLE",
+      "source": "llm:gemini-3.5-flash-lite",
+      "lines": [
+        {
+          "label": "Now",
+          "text": "All readings are in range.",
+          "tags": []
+        },
+        {
+          "label": "AI model",
+          "text": "The predicted class is Normal, which fits the guideline check.",
+          "tags": []
+        },
+        {
+          "label": "First step",
+          "text": "Routine Maintenance: Continue standard periodic IoMT observation; no hemodynamic stabilization intervention required.",
+          "tags": []
+        }
+      ],
+      "flags": [],
+      "logit_mentions": 0,
+      "log_odds_mentions": 0,
+      "log_odds_negated": 0,
+      "numbers_checked": 0,
+      "citations": [],
+      "verifier_removed_markers": 0
+    },
+    {
+      "id": "PT-8823",
+      "scenario": "SYN-STABLE-2",
+      "source": "llm:gemini-3.5-flash-lite",
+      "lines": [
+        {
+          "label": "Now",
+          "text": "All readings are in range.",
+          "tags": []
+        },
+        {
+          "label": "AI model",
+          "text": "The AI model predicted Normal, which fits the guideline check.",
+          "tags": []
+        },
+        {
+          "label": "First step",
+          "text": "Routine Maintenance: Continue standard periodic IoMT observation; no hemodynamic stabilization intervention required.",
+          "tags": []
+        }
+      ],
+      "flags": [],
+      "logit_mentions": 0,
+      "log_odds_mentions": 0,
+      "log_odds_negated": 0,
+      "numbers_checked": 0,
+      "citations": [],
+      "verifier_removed_markers": 0
+    }
+  ]
+}

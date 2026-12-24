@@ -1,7 +1,7 @@
 import secrets
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -21,14 +21,15 @@ from database import (
 from ml_model import get_model
 import passwords
 import thresholds
-from synthetic_scenarios import list_scenarios
+from synthetic_scenarios import DEMO_BED_SCENARIOS, list_scenarios
 import llm_client
-from report_engine import build_patient, route_and_answer, signoff_note_messages
+from report_engine import build_patient, route_and_answer, screens_order, signoff_note_messages, vitals_key
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import evidence
 import router
+import sensor_feed
 
 RESULTS_DIR = Path(__file__).with_name("results")
 
@@ -101,6 +102,19 @@ class SignoffPayload(BaseModel):
     logNote: bool = False  # true when the doctor submits a note: backend writes the audit chat entry
 
 
+class TargetAnswerPayload(BaseModel):
+    answer: Literal["agree", "not_suitable"]
+    readingKey: str  # the reading the user was looking at
+    by: str = UNVERIFIED_ACTOR
+
+
+class DecisionPayload(BaseModel):
+    decision: Literal["approved", "overridden"]
+    reason: str = Field("", max_length=2000)  # required for an override
+    readingKey: str
+    by: str = UNVERIFIED_ACTOR
+
+
 class ChatMessageItem(BaseModel):
     sender: str
     author: str
@@ -164,12 +178,12 @@ def _with_audit(patient: dict) -> dict:
     return patient
 
 
-def load_built_patient(patient_id: str, llm_summary: str = "cache") -> dict:
+def load_built_patient(patient_id: str, llm_summary: str = "cache", brief: str = "off") -> dict:
     """Read the patient from MongoDB and build the full UI object (model + SHAP + report + audit trail)."""
     raw = patients_col.find_one({"id": patient_id}, {"_id": 0})
     if not raw:
         raise HTTPException(status_code=404, detail="Patient not found")
-    return _with_audit(build_patient(raw, _signoff(patient_id), _saved_chat(patient_id), llm_summary=llm_summary))
+    return _with_audit(build_patient(raw, _signoff(patient_id), _saved_chat(patient_id), llm_summary=llm_summary, brief=brief))
 
 
 def _store_chat(patient_id: str, messages: List[dict]) -> List[dict]:
@@ -224,7 +238,7 @@ def get_thresholds():
 @app.get("/api/scenarios")
 def synthetic_scenarios():
     """Scripted SYNTHETIC scenarios for UI demo playback (never used for training/evaluation)."""
-    return {"scenarios": list_scenarios()}
+    return {"scenarios": list_scenarios(), "demoBeds": list_scenarios(DEMO_BED_SCENARIOS)}
 
 
 @app.post("/api/auth/login")
@@ -252,16 +266,20 @@ def login_doctor(payload: LoginRequest):
 
 
 @app.get("/api/patients")
-def list_patients():
-    """Every patient fully computed in Python: XGBoost status/risk, TreeSHAP, report, targets."""
+def list_patients(brief: bool = False):
+    """Every patient fully computed in Python: XGBoost status/risk, TreeSHAP, report, targets.
+    ?brief=true (v2 screens): starts the 3-line LLM summaries instead of the executive summaries, and orders
+    the list by the guideline check. Without it the endpoint works as before (ordered by model risk)."""
     raws = list(patients_col.find({}, {"_id": 0}))
     signoffs = {s["patient_id"]: s for s in signoffs_col.find({}, {"_id": 0})}
     # LLM summaries are generated in the background (cached afterwards): the dashboard never waits on the LLM
     with ThreadPoolExecutor(max_workers=8) as pool:
         patients = list(pool.map(
-            lambda r: _with_audit(build_patient(r, signoffs.get(r["id"]), _saved_chat(r["id"]), llm_summary="cache")), raws
+            lambda r: _with_audit(build_patient(r, signoffs.get(r["id"]), _saved_chat(r["id"]),
+                                                llm_summary="off" if brief else "cache",
+                                                brief="cache" if brief else "off")), raws
         ))
-    patients.sort(key=lambda p: p["riskPct"], reverse=True)
+    patients.sort(key=screens_order if brief else (lambda p: -p["riskPct"]))
     return {"patients": patients}
 
 
@@ -287,6 +305,21 @@ def get_patient_summary(patient_id: str):
         "llmNote": rep.get("llmNote"),
         "pending": bool(p.get("llmEnabled")) and not str(rep.get("summarySource") or "").startswith("llm:"),
     }
+
+
+@app.get("/api/patients/{patient_id}/brief")
+def get_patient_brief(patient_id: str):
+    """3-line summary of the v2 screens (polled while pending). Never waits for the LLM."""
+    view = load_built_patient(patient_id, llm_summary="off", brief="cache")["v2"]
+    return {"patient_id": patient_id, "readingKey": view["readingKey"], "brief": view["brief"]}
+
+
+@app.get("/api/feed")
+def feed_status():
+    """Simulated sensor feed: status and time of the last reading of every bed (no real device)."""
+    beds = patients_col.find({}, {"_id": 0, "id": 1, "scenario_id": 1, "vitals": 1})
+    return {"source": sensor_feed.SOURCE,
+            "beds": {b["id"]: {"sensor": sensor_feed.state(b), "readingKey": vitals_key(b["vitals"])} for b in beds}}
 
 
 @app.get("/api/patients/{patient_id}/audit")
@@ -398,6 +431,9 @@ def save_signoff(patient_id: str, payload: SignoffPayload):
         raise HTTPException(status_code=404, detail="Patient not found")
     signed_by = payload.signedBy.strip() or UNVERIFIED_ACTOR
     previous = signoffs_col.find_one({"patient_id": patient_id}, {"_id": 0}) or {}
+    if payload.approved and not previous.get("approved"):
+        # same lock as the v2 report: no new approval before every target has an answer
+        _require_all_answered(load_built_patient(patient_id, llm_summary="off")["v2"])
     now = datetime.now(timezone.utc).isoformat()
     doc = {
         "patient_id": patient_id,
@@ -407,6 +443,8 @@ def save_signoff(patient_id: str, payload: SignoffPayload):
         "signedBy": signed_by,
         "updated_at": now,
     }
+    if payload.approved and not previous.get("approved"):
+        doc["decision"] = "approved"
     signoffs_col.update_one({"patient_id": patient_id}, {"$set": doc}, upsert=True)
 
     built = load_built_patient(patient_id)
@@ -439,6 +477,77 @@ def save_signoff(patient_id: str, payload: SignoffPayload):
     if payload.logNote and note:
         messages = _store_chat(patient_id, signoff_note_messages(built, note, signed_by, entry["event_id"], "Just now"))
     return {"saved": True, "signoff": doc, "messages": messages, "auditEntry": entry}
+
+
+# ---------- v2 report: one answer per target, then a signature ----------
+def _require_all_answered(view: dict) -> None:
+    s = view["signoff"]
+    if s["answered"] < s["total"]:
+        raise HTTPException(status_code=409, detail=f"Answer every target first ({s['answered']} of {s['total']} answered).")
+
+
+def _open_report(patient_id: str, reading_key: str) -> dict:
+    """The patient, if the report can be answered now: live signal and the same reading the user was looking at."""
+    built = load_built_patient(patient_id, llm_summary="off")
+    if built["v2"]["sensor"]["status"] != "live":
+        raise HTTPException(status_code=409, detail="No sensor signal: the report is not current. Check the sensor first.")
+    if built["v2"]["readingKey"] != reading_key:
+        raise HTTPException(status_code=409, detail="The readings changed. Reload the report before you answer.")
+    return built
+
+
+def _audit_snapshot(built: dict) -> dict:
+    return {"vitals": built["vitals"], "guidelineLabel": built["v2"]["guideline"]["label"],
+            "modelLabel": built["ml"]["label"], "modelRiskPct": built["riskPct"]}
+
+
+@app.put("/api/patients/{patient_id}/targets/{target_id}")
+def answer_target(patient_id: str, target_id: str, payload: TargetAnswerPayload):
+    """Save Agree / Not suitable for one target. Changing an answer after a signature reopens the report."""
+    built = _open_report(patient_id, payload.readingKey)
+    target = next((t for t in built["v2"]["targets"] if t["id"] == target_id), None)
+    if not target:
+        raise HTTPException(status_code=404, detail="Target not found")
+    by = payload.by.strip() or UNVERIFIED_ACTOR
+    before = built["v2"]["signoff"]
+    if before["answers"].get(target_id) == payload.answer:
+        return {"saved": True, "patient": built}
+    fresh = {"targetAnswers": {}, "checkedTargets": [], "approved": False, "decision": None, "doctorNote": "",
+             "readingKey": payload.readingKey}
+    signoffs_col.update_one({"patient_id": patient_id}, {"$setOnInsert": fresh}, upsert=True)
+    # answers given on another reading do not count for this one
+    signoffs_col.update_one({"patient_id": patient_id, "readingKey": {"$ne": payload.readingKey}}, {"$set": fresh})
+    # atomic per target, so two quick answers cannot overwrite each other
+    signoffs_col.update_one({"patient_id": patient_id}, {
+        "$set": {f"targetAnswers.{target_id}": payload.answer, "approved": False, "decision": None, "doctorNote": "",
+                 "signedBy": by, "updated_at": datetime.now(timezone.utc).isoformat()},
+        ("$addToSet" if payload.answer == "agree" else "$pull"): {"checkedTargets": target_id},
+    })
+    _audit(patient_id, "target_answered", by, {
+        "target": {"id": target_id, "title": target["title"], "text": target["text"]}, "answer": payload.answer,
+        "previousAnswer": before["answers"].get(target_id), "reopenedReport": bool(before["decision"]), **_audit_snapshot(built)})
+    return {"saved": True, "patient": load_built_patient(patient_id, llm_summary="off", brief="cache")}
+
+
+@app.put("/api/patients/{patient_id}/decision")
+def sign_report(patient_id: str, payload: DecisionPayload):
+    """Approve (only after every target is answered) or override with a written reason."""
+    built = _open_report(patient_id, payload.readingKey)
+    reason = payload.reason.strip()
+    if payload.decision == "approved":
+        _require_all_answered(built["v2"])
+    elif not reason:
+        raise HTTPException(status_code=422, detail="Write a reason for the override.")
+    by = payload.by.strip() or UNVERIFIED_ACTOR
+    signoffs_col.update_one({"patient_id": patient_id}, {"$set": {
+        "approved": payload.decision == "approved", "decision": payload.decision,
+        "doctorNote": reason if payload.decision == "overridden" else "", "signedBy": by,
+        "readingKey": payload.readingKey, "targetAnswers": built["v2"]["signoff"]["answers"],
+        "checkedTargets": [k for k, a in built["v2"]["signoff"]["answers"].items() if a == "agree"],
+        "updated_at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
+    _audit(patient_id, "report_approved" if payload.decision == "approved" else "report_overridden", by, {
+        "answers": built["v2"]["signoff"]["answers"], "note": reason, **_audit_snapshot(built)})
+    return {"saved": True, "patient": load_built_patient(patient_id, llm_summary="off", brief="cache")}
 
 
 @app.post("/api/patients/{patient_id}/chat")

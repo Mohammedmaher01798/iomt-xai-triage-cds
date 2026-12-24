@@ -225,7 +225,10 @@ def main():
     import report_engine as re_  # same payload builder as the live backend (PII-free context)
 
     system_text = re_.SYSTEM_PROMPT + "\n" + re_.GROUNDING_RULES
-    patients = call("/patients")["patients"]
+    from synthetic_scenarios import SCENARIOS
+
+    paper_beds = {s["id"] for s in SCENARIOS}  # the audit in the paper covers these four beds only
+    patients = [p for p in call("/patients")["patients"] if p.get("scenarioId") in paper_beds]
     rep = {"run_at": datetime.now(timezone.utc).isoformat(), "api": API, "questions": QUESTIONS,
            "llm_model": None, "patients": []}
 

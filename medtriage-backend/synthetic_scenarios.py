@@ -19,6 +19,18 @@ SCENARIOS: List[dict] = [
     {"id": "SYN-STABLE", "title": "Stable", "vitals": {"sbp": 118, "dbp": 76, "hr": 74, "spo2": 99, "temp": 36.8}},
 ]
 
+# Four more SYNTHETIC beds for the v2 screens (UI demo only). Kept apart from SCENARIOS, which are the four beds
+# described in the paper. Same rule for both lists: never used for training, validation, testing or any metric.
+DEMO_BED_SCENARIOS: List[dict] = [
+    {"id": "SYN-FEVER", "title": "Fever with raised heart rate", "vitals": {"sbp": 120, "dbp": 78, "hr": 104, "spo2": 95, "temp": 38.4}},
+    {"id": "SYN-NOSIGNAL", "title": "Lost sensor signal", "vitals": {"sbp": 122, "dbp": 78, "hr": 76, "spo2": 97, "temp": 36.7}},
+    {"id": "SYN-STABLE-2", "title": "Stable", "vitals": {"sbp": 128, "dbp": 80, "hr": 78, "spo2": 96, "temp": 36.6}},
+    {"id": "SYN-STABLE-3", "title": "Stable", "vitals": {"sbp": 122, "dbp": 80, "hr": 70, "spo2": 98, "temp": 36.7}},
+]
+
+# Behaviour of the simulated sensor feed (sensor_feed.py) for scenarios that are not simply "live"
+FEED = {"SYN-NOSIGNAL": {"no_signal_for_min": 48}}
+
 
 def guideline_label(vitals: dict) -> str:
     """Worst guideline tier across SBP / DBP / MAP / HR / Temperature / SpO2 (simulated)."""
@@ -32,5 +44,5 @@ def guideline_label(vitals: dict) -> str:
     return thresholds.tier_name(worst)
 
 
-def list_scenarios() -> List[dict]:
-    return [{**s, "synthetic": True, "guidelineLabel": guideline_label(s["vitals"])} for s in SCENARIOS]
+def list_scenarios(items: List[dict] = SCENARIOS) -> List[dict]:
+    return [{**s, "synthetic": True, "guidelineLabel": guideline_label(s["vitals"])} for s in items]

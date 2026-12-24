@@ -29,11 +29,13 @@ import re
 import secrets
 import threading
 import time
+from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
 import evidence
 import llm_client
 import router
+import sensor_feed
 import thresholds
 from demographics import strip_demographics
 from ml_model import get_model
@@ -242,6 +244,12 @@ def _omega_text(om: Optional[float]) -> str:
     return f"Range Alignment: Ω = {om:.2f} ({label})"
 
 
+def _and(items: List[str]) -> str:
+    """'BP, HR and SpO2'"""
+    items = list(items)
+    return items[0] if len(items) == 1 else (", ".join(items[:-1]) + " and " + items[-1] if items else "")
+
+
 SYMBOL = {"critical": "▲", "warning": "■", "normal": "●"}
 
 # Model features -> report card keys (SBP+DBP+PP are shown together as "Blood Pressure")
@@ -364,12 +372,13 @@ def build_targets(plan: str, v: dict, mp: int, risk: int, feats: List[dict], che
     """Fill the fixed VC4 template of `plan` (chosen by determine_condition, not by the model).
     Each scored step stores the model-estimated risk of the current vitals (estRiskBefore) and of the
     step's rule-defined hypothetical vitals (estRiskAfter); verification-only steps have no scores."""
-    def t(id_, text, badge, btype, default_checked=False, before=None, after=None):
+    def t(id_, text, badge, btype, default_checked=False, before=None, after=None, short=("", "")):
         if before is not None and after is not None:
             btype = risk_badge_type(before, after)  # an increase is shown in amber, not hidden
         return dict(id=id_, text=text, riskBadge=badge, badgeType=btype, checked=(id_ in checked) or default_checked,
                     selection="rule-template", riskIsHypothetical=before is not None,
-                    estRiskBefore=before, estRiskAfter=after)
+                    estRiskBefore=before, estRiskAfter=after,
+                    shortTitle=short[0], shortText=short[1])  # display only: never sent to the LLM
 
     if plan == "crisis":
         s1 = {**v, "sbp": js_round(v["sbp"] * 0.8), "dbp": js_round(v["dbp"] * 0.8)}
@@ -377,9 +386,12 @@ def build_targets(plan: str, v: dict, mp: int, risk: int, feats: List[dict], che
         s2 = {**s1, "sbp": min(s1["sbp"], 138), "dbp": min(s1["dbp"], 88), "hr": min(v["hr"], 96)}
         r2 = model_risk(s2)
         return [
-            t("s1", f"Immediate (Hour-1 Target): Verify bilateral cuff placement & target a staged 15–20% MAP reduction ({mp} → ~{compute_map(s1['sbp'], s1['dbp'])} mmHg) to prevent organ hypoperfusion {evidence.tag('ESH2023')}.", risk_badge(risk, r1), "green", before=risk, after=r1),
-            t("s2", f"Hours 2–6 Stabilization Target: Gradual SBP/DBP reduction below 160/100 mmHg, trending toward ~{num(s2['sbp'])}/{num(s2['dbp'])} mmHg under continuous telemetry monitoring {evidence.tag('AHA2017')}.", risk_badge(r1, r2), "green", before=r1, after=r2),
-            t("s3", "Bedside Clinical Verification: Screen patient for acute target-organ symptoms (headache, visual change, chest pain) before initiating intervention.", "✓ Clinician Safety Check", "blue"),
+            t("s1", f"Immediate (Hour-1 Target): Verify bilateral cuff placement & target a staged 15–20% MAP reduction ({mp} → ~{compute_map(s1['sbp'], s1['dbp'])} mmHg) to prevent organ hypoperfusion {evidence.tag('ESH2023')}.", risk_badge(risk, r1), "green", before=risk, after=r1,
+              short=("Hour 1", f"Check the cuff on both arms, then lower MAP in steps by 15 to 20%, from {mp} to about {compute_map(s1['sbp'], s1['dbp'])}")),
+            t("s2", f"Hours 2–6 Stabilization Target: Gradual SBP/DBP reduction below 160/100 mmHg, trending toward ~{num(s2['sbp'])}/{num(s2['dbp'])} mmHg under continuous telemetry monitoring {evidence.tag('AHA2017')}.", risk_badge(r1, r2), "green", before=r1, after=r2,
+              short=("Hours 2 to 6", f"BP below 160/100, moving toward about {num(s2['sbp'])}/{num(s2['dbp'])}, on continuous monitoring")),
+            t("s3", "Bedside Clinical Verification: Screen patient for acute target-organ symptoms (headache, visual change, chest pain) before initiating intervention.", "✓ Clinician Safety Check", "blue",
+              short=("Bedside check", "Ask about headache, vision change and chest pain before any treatment")),
         ]
     if plan == "hypo":
         s1 = {**v, "sbp": max(v["sbp"], 96), "dbp": max(v["dbp"], 62)}
@@ -388,9 +400,12 @@ def build_targets(plan: str, v: dict, mp: int, risk: int, feats: List[dict], che
         r2 = model_risk(s2)
         spo2_txt = f", and restore SpO2 ≥ {_nm('SpO2', 'min')}%" if v["spo2"] < thresholds.VITALS["SpO2"]["normal"]["min"] else ""
         return [
-            t("s1", f"Immediate (Hour-1 Target): Restore MAP from {mp} → ≥ {compute_map(s1['sbp'], s1['dbp'])} mmHg (BP ~{num(s1['sbp'])}/{num(s1['dbp'])}) via clinician-verified fluid responsiveness assessment.", risk_badge(risk, r1), "green", before=risk, after=r1),
-            t("s2", f"Hours 2–4 Stabilization Target: Stabilize SBP > {_cv('SBP', 'low')} mmHg and HR ≤ {_nm('HR', 'max')} bpm{spo2_txt}.", risk_badge(r1, r2), "green", before=r1, after=r2),
-            t("s3", "Bedside Verification: Confirm cuff and pulse-oximeter placement and assess perfusion signs (capillary refill, urine output, mental status).", "✓ Clinician Safety Check", "blue"),
+            t("s1", f"Immediate (Hour-1 Target): Restore MAP from {mp} → ≥ {compute_map(s1['sbp'], s1['dbp'])} mmHg (BP ~{num(s1['sbp'])}/{num(s1['dbp'])}) via clinician-verified fluid responsiveness assessment.", risk_badge(risk, r1), "green", before=risk, after=r1,
+              short=("Hour 1", f"MAP from {mp} to {compute_map(s1['sbp'], s1['dbp'])} or more, after a fluid response assessment")),
+            t("s2", f"Hours 2–4 Stabilization Target: Stabilize SBP > {_cv('SBP', 'low')} mmHg and HR ≤ {_nm('HR', 'max')} bpm{spo2_txt}.", risk_badge(r1, r2), "green", before=r1, after=r2,
+              short=("Hours 2 to 4", f"SBP above {_cv('SBP', 'low')}, HR {_nm('HR', 'max')} or lower" + (f", SpO2 {_nm('SpO2', 'min')}% or more" if spo2_txt else ""))),
+            t("s3", "Bedside Verification: Confirm cuff and pulse-oximeter placement and assess perfusion signs (capillary refill, urine output, mental status).", "✓ Clinician Safety Check", "blue",
+              short=("Bedside check", "Cuff and oximeter placement, capillary refill, urine output, mental status")),
         ]
     if plan == "stage2":
         s1 = {**v, "sbp": min(v["sbp"], 138), "dbp": min(v["dbp"], 86)}
@@ -398,22 +413,30 @@ def build_targets(plan: str, v: dict, mp: int, risk: int, feats: List[dict], che
         s2 = {**s1, "sbp": min(s1["sbp"], 130), "dbp": min(s1["dbp"], 82)}
         r2 = model_risk(s2)
         return [
-            t("s1", f"Moderate Priority (Next 2–4 Hours): Re-verify resting BP after 15 min rest and target MAP {mp} → ~{compute_map(s1['sbp'], s1['dbp'])} mmHg (BP ~{num(s1['sbp'])}/{num(s1['dbp'])}).", risk_badge(risk, r1), "green", before=risk, after=r1),
-            t("s2", f"Routine Maintenance Target: Gradual SBP/DBP control toward < 135/85 mmHg per inpatient antihypertensive schedule {evidence.tag('AHA2017')}.", risk_badge(r1, r2), "green", before=r1, after=r2),
-            t("s3", "Telemetry Watch: Continue simulated IoMT telemetry monitoring to detect any upward trend toward 180/120 mmHg.", "✓ Clinician Safety Check", "blue"),
+            t("s1", f"Moderate Priority (Next 2–4 Hours): Re-verify resting BP after 15 min rest and target MAP {mp} → ~{compute_map(s1['sbp'], s1['dbp'])} mmHg (BP ~{num(s1['sbp'])}/{num(s1['dbp'])}).", risk_badge(risk, r1), "green", before=risk, after=r1,
+              short=("Next 2 to 4 hours", f"Repeat BP after 15 min of rest. MAP from {mp} to about {compute_map(s1['sbp'], s1['dbp'])}, BP about {num(s1['sbp'])}/{num(s1['dbp'])}")),
+            t("s2", f"Routine Maintenance Target: Gradual SBP/DBP control toward < 135/85 mmHg per inpatient antihypertensive schedule {evidence.tag('AHA2017')}.", risk_badge(r1, r2), "green", before=r1, after=r2,
+              short=("Routine", "BP below 135/85 over time, on the ward blood pressure plan")),
+            t("s3", "Telemetry Watch: Continue simulated IoMT telemetry monitoring to detect any upward trend toward 180/120 mmHg.", "✓ Clinician Safety Check", "blue",
+              short=("Monitoring", "Keep the simulated sensor feed on and watch for a rise toward 180/120")),
         ]
     if plan == "generic":
         s1 = normalize_vitals(v)
         r1 = model_risk(s1)
         out_of_range = ", ".join(meta_of(f)["name"] for f in feats if f["tier"] != "normal")
         return [
-            t("s1", f"Immediate Target: Correct out-of-range parameters ({out_of_range}) toward guideline normal bounds.", risk_badge(risk, r1), "green", before=risk, after=r1),
-            t("s2", "Re-assess in 30–60 min under continuous IoMT telemetry; escalate if any critical threshold persists.", risk_badge(r1, r1), "green", before=r1, after=r1),
-            t("s3", "Bedside Verification: Confirm sensor placement and clinically assess the patient before acting on the alert.", "✓ Clinician Safety Check", "blue"),
+            t("s1", f"Immediate Target: Correct out-of-range parameters ({out_of_range}) toward guideline normal bounds.", risk_badge(risk, r1), "green", before=risk, after=r1,
+              short=("First", f"Bring {_and([CARD_LABEL[f['key']] for f in feats if f['tier'] != 'normal'])} back to the normal range")),
+            t("s2", "Re-assess in 30–60 min under continuous IoMT telemetry; escalate if any critical threshold persists.", risk_badge(r1, r1), "green", before=r1, after=r1,
+              short=("In 30 to 60 min", "Check the readings again. Escalate if one is past a critical limit")),
+            t("s3", "Bedside Verification: Confirm sensor placement and clinically assess the patient before acting on the alert.", "✓ Clinician Safety Check", "blue",
+              short=("Bedside check", "Sensor placement, then examine the patient before acting on the alert")),
         ]
     return [
-        t("s1", "Routine Maintenance: Continue standard periodic IoMT observation; no hemodynamic stabilization intervention required.", risk_badge(risk, risk), "blue", default_checked=True, before=risk, after=risk),
-        t("s2", "Discharge Readiness Evaluation: Patient meets hemodynamic stability criteria for ward step-down or discharge sign-off.", "✓ Cleared for Evaluation", "blue"),
+        t("s1", "Routine Maintenance: Continue standard periodic IoMT observation; no hemodynamic stabilization intervention required.", risk_badge(risk, risk), "blue", default_checked=True, before=risk, after=risk,
+              short=("Routine", "Keep the usual observation. No action is needed for these readings")),
+        t("s2", "Discharge Readiness Evaluation: Patient meets hemodynamic stability criteria for ward step-down or discharge sign-off.", "✓ Cleared for Evaluation", "blue",
+              short=("Step-down review", "Readings are steady enough to review for step-down or discharge")),
     ]
 
 
@@ -422,8 +445,10 @@ def build_targets(plan: str, v: dict, mp: int, risk: int, feats: List[dict], che
 # --------------------------------------------------------------------------
 
 
-def build_patient(raw: dict, signoff: Optional[dict] = None, saved_chat: Optional[list] = None, llm_summary: str = "cache") -> dict:
-    """llm_summary: "sync" = call the LLM now if not cached, "cache" = use cached LLM text
+def build_patient(raw: dict, signoff: Optional[dict] = None, saved_chat: Optional[list] = None, llm_summary: str = "cache",
+                  brief: str = "off") -> dict:
+    """brief: "cache" = also start / read the 3-line LLM summary of the v2 screens (section 8), "off" = template lines.
+    llm_summary: "sync" = call the LLM now if not cached, "cache" = use cached LLM text
     (and fill the cache in the background), "off" = template only."""
     v = {k: float(raw["vitals"][k]) for k in ("sbp", "dbp", "hr", "spo2", "temp")}
     ml = run_model(v)
@@ -605,6 +630,7 @@ def build_patient(raw: dict, signoff: Optional[dict] = None, saved_chat: Optiona
             patient["llmReport"]["summarySource"] = f"llm:{llm_client.model_name()}"
         else:
             patient["llmReport"]["llmNote"] = llm_status_note() or "LLM summary pending (background); template shown"
+    patient["v2"] = screens_view(patient, raw, described, signoff, brief)
     return patient
 
 
@@ -992,3 +1018,274 @@ def signoff_note_messages(patient: dict, note: str, signed_by: str, event_id: Op
                   f"• Signed by: {signed_by} (identity not verified by the API: no session tokens).\n"
                   f"• Each sign-off is appended to the patient's audit trail; earlier entries are never overwritten."),
     ]
+
+
+# --------------------------------------------------------------------------
+# 8) v2 screens (Batch 1): guideline check beside the AI model, SHAP table, 3-line summary, target answers
+# --------------------------------------------------------------------------
+# Nothing here changes a prediction, a SHAP value or Omega. The guideline check orders the patient list and is
+# shown BESIDE the model output; it never replaces or corrects it.
+DISPLAY_VITALS = ("BP", "HR", "SpO2", "Temp", "MAP", "PP")
+_TIER_LABEL = {"normal": "Normal", "warning": "Warning", "critical": "Critical"}
+
+
+def vitals_key(v: dict) -> str:
+    """Identifies one reading: target answers and a signature are only valid for the reading they were given on."""
+    return "|".join(num(float(v[k])) for k in ("sbp", "dbp", "hr", "spo2", "temp"))
+
+
+def guideline_check(v: dict) -> dict:
+    """Worst guideline tier over every vital of Table 2 (same rule as synthetic_scenarios.guideline_label)."""
+    sbp, dbp = float(v["sbp"]), float(v["dbp"])
+    tiers = {
+        "BP": _worst({"SBP": sbp, "DBP": dbp}),
+        "HR": thresholds.classify("HR", float(v["hr"])),
+        "SpO2": thresholds.classify("SpO2", float(v["spo2"])),
+        "Temp": thresholds.classify("Temperature", float(v["temp"])),
+        "MAP": thresholds.classify("MAP", dbp + (sbp - dbp) / 3),
+        "PP": thresholds.classify("PP", sbp - dbp),
+    }
+    worst = max((t[0] for t in tiers.values()), key=_TIER_ORDER.get)
+    out = [k for k in DISPLAY_VITALS if tiers[k][0] == worst] if worst != "normal" else []
+    # MAP and pulse pressure are derived from BP: name them only when BP itself is not already named
+    if "BP" in out:
+        out = [k for k in out if k not in ("MAP", "PP")]
+    names = _and(["pulse pressure" if k == "PP" else k for k in out])
+    if worst == "critical":
+        reason = f"{names} {'is past a critical limit' if len(out) == 1 else 'are past critical limits'}"
+    elif worst == "warning":
+        reason = f"{names} {'is' if len(out) == 1 else 'are'} outside the normal range"
+    else:
+        reason = "All readings are in the normal range"
+    return {
+        "label": _TIER_LABEL[worst],
+        "reason": reason[0].upper() + reason[1:],
+        "vitals": {k: {"tier": t, "direction": d} for k, (t, d) in tiers.items()},
+        "nCritical": sum(t[0] == "critical" for t in tiers.values()),
+        "nWarning": sum(t[0] == "warning" for t in tiers.values()),
+    }
+
+
+def model_limits(v: dict) -> dict:
+    """Readings outside the range of the model's training data (data audit), plus the unused SpO2 channel."""
+    ranges = get_model().data_audit.get("feature_ranges") or {}
+    vals = {"SBP": float(v["sbp"]), "DBP": float(v["dbp"]), "HR": float(v["hr"]), "Temperature": float(v["temp"])}
+    out = []
+    for name, x in vals.items():
+        if name not in ranges:
+            continue
+        lo, hi = ranges[name]
+        if x > hi or x < lo:
+            out.append({"vital": "Temp" if name == "Temperature" else name, "value": x, "min": lo, "max": hi,
+                        "side": "above" if x > hi else "below"})
+    seen = [f"{o['vital']} {o['side']} {num(o['max'] if o['side'] == 'above' else o['min'])}" for o in out]
+    short = (f"Never saw {' or '.join([', '.join(seen[:-1])] * (len(seen) > 1) + seen[-1:])}. " if seen else "Readings are inside its training data. ") + "Does not use SpO2."
+    if out:
+        long_ = "; ".join(f"{o['vital']} {num(o['value'])} is {o['side']} its training data ({num(o['min'])} to {num(o['max'])})" for o in out)
+        long_ += ", and it does not use SpO2."
+    else:
+        long_ = "It does not use SpO2. All other readings are inside its training data."
+    return {"outside": out, "short": short, "long": long_}
+
+
+def shap_rows(described: List[dict], patient: dict) -> dict:
+    """SHAP table. Ranges and Omega are the VC3 values of each reading's card, unchanged: they belong to the
+    guideline level of the CURRENT reading (row["level"]), and both ranges in a row are for that same level."""
+    v, g = patient["vitals"], guideline_check(patient["vitals"])
+    value = {"bp": f"{num(v['sbp'])}/{num(v['dbp'])}", "hr": num(v["hr"]), "map": num(patient["map"]), "temp": num(v["temp"])}
+    rows = []
+    for key in ("bp", "hr", "map", "temp"):
+        d = next(x for x in described if x["key"] == key)
+        level = CARD_CLASS[d["tier"]]
+        rows.append({
+            "key": key, "name": CARD_LABEL[key], "value": value[key],
+            "tier": d["tier"], "direction": g["vitals"][CARD_LABEL[key]]["direction"],
+            "shap": d["modelShap"], "level": level, "omega": d["omegaValue"],
+            "ranges": [{"vital": r["vital"], "q25": r["q25"], "q75": r["q75"], "omega": r["omega"],
+                        "guideline": thresholds.bound_text(r["vital"], level)} for r in d["aiRanges"]],
+        })
+    # the same mean as the report badge: the (up to 3) cards with the highest SHAP values that have an Omega
+    used = [t for t in patient["llmReport"]["shapTriggers"] if t["omegaValue"] is not None]
+    mean = sum(t["omegaValue"] for t in used) / len(used) if used else None
+    return {"rows": rows, "meanOmega": None if mean is None else round(mean, 4),
+            "meanOmegaOf": [CARD_LABEL[t["key"]] for t in used]}
+
+
+def signoff_view(signoff: Optional[dict], v: dict, target_ids: List[str]) -> dict:
+    """Answers and signature that are valid for THIS reading. A signature saved before target answers existed,
+    or given on another reading, is not carried over (the audit trail still has it)."""
+    s = signoff or {}
+    current = s.get("readingKey") == vitals_key(v)
+    answers = {k: a for k, a in (s.get("targetAnswers") or {}).items() if k in target_ids} if current else {}
+    decision = s.get("decision") if current else None
+    return {
+        "answers": answers, "answered": len(answers), "total": len(target_ids), "decision": decision,
+        "reason": s.get("doctorNote", "") if decision == "overridden" else "",
+        "signedBy": s.get("signedBy") if decision else None, "signedAt": s.get("updated_at") if decision else None,
+        "earlierSignature": bool(s.get("approved") or s.get("decision")) and decision is None,
+    }
+
+
+def screens_view(patient: dict, raw: dict, described: List[dict], signoff: Optional[dict], brief: str) -> dict:
+    v = patient["vitals"]
+    g = guideline_check(v)
+    sensor = sensor_feed.state(raw)
+    live = sensor["status"] == "live"
+    ward, _, bed = raw["bed"].rpartition("Bed ")
+    # Steady patients without a signal still need a look; a last known critical reading stays on top.
+    group = "act_now" if g["label"] == "Critical" else ("check_soon" if g["label"] == "Warning" or not live else "steady")
+    targets = [{"id": t["id"], "title": t["shortTitle"], "text": t["shortText"],
+                "riskBefore": t["estRiskBefore"], "riskAfter": t["estRiskAfter"]}
+               for t in patient["llmReport"]["stabilizationTargets"]]
+    targets.sort(key=lambda t: t["title"] != "Bedside check")  # stable sort: the bedside check comes first
+    view = {
+        "readingKey": vitals_key(v),
+        "ward": ward.strip() or raw["bed"], "bed": bed,
+        "sensor": sensor,
+        "guideline": g,
+        "model": {"label": patient["ml"]["label"], "confidence": patient["ml"]["confidence"], "limits": model_limits(v)},
+        "differs": g["label"] != patient["ml"]["label"],
+        "group": group,
+        "shap": shap_rows(described, patient),
+        "targets": targets,
+        "signoff": signoff_view(signoff, v, [t["id"] for t in targets]),
+    }
+    view["brief"] = brief_view(patient, view, start=(brief == "cache" and live))
+    return view
+
+
+def screens_order(p: dict):
+    """List order: guideline group, patients with a signal first, then the number of critical / warning readings."""
+    x = p["v2"]
+    g = x["guideline"]
+    return (["act_now", "check_soon", "steady"].index(x["group"]), x["sensor"]["status"] != "live",
+            -g["nCritical"], -g["nWarning"], x["bed"])
+
+
+# ---- 3-line summary. SYSTEM_PROMPT, GROUNDING_RULES and the executive-summary prompt above are not changed:
+# ---- they were used for the results in the paper. This is a second, separate request.
+BRIEF_PROMPT = (
+    "Write exactly 3 lines and nothing else, each at most 20 words, in plain words:\n"
+    "Now: the readings that are past a guideline limit, with their values and evidence tags. "
+    "If none, say all readings are in range.\n"
+    "AI model: the predicted class, and whether it fits the guideline check. Do not give the probability.\n"
+    "First step: the first bedside action and first target, taken only from stabilization_targets. "
+    "Do not add drugs or doses."
+)
+BRIEF_LABELS = ("Now", "AI model", "First step")
+BRIEF_MAX_WORDS = 30  # the prompt asks for 20; a little longer still fits the screen, more is rejected
+BRIEF_MAX_TRIES = 2  # per reading: after that the fixed template lines stay
+_brief_cache: dict = {}
+_brief_tries: Dict[tuple, int] = {}
+_brief_inflight: set = set()
+# The prompt fixes the order of the lines; the LLM usually leaves the labels out, so a label is optional here
+_BRIEF_LINE = re.compile(r"^[\s•*\-]*(?:(Now|AI model|First step)\**\s*:\s*\**)?\s*(.+)$", re.I)
+_BRIEF_NUM = re.compile(r"\d+(?:\.\d+)?")
+
+
+def _brief_check_data(patient: dict) -> dict:
+    """The guideline check, so the LLM can say whether the model fits it (no identifiers)."""
+    g = guideline_check(patient["vitals"])
+    return {"guideline_check": g["label"], "reason": g["reason"],
+            "readings": {k: f"{t['tier']}{'' if t['direction'] == 'none' else ' ' + t['direction']}" for k, t in g["vitals"].items()}}
+
+
+def build_brief_messages(patient: dict) -> List[dict]:
+    msgs = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "system", "content": GROUNDING_RULES},
+            {"role": "user", "content": "PATIENT DATA (JSON):\n" + _llm_context(patient)
+             + "\n\nGUIDELINE CHECK (JSON):\n" + json.dumps(_brief_check_data(patient), ensure_ascii=False)
+             + "\n\n" + BRIEF_PROMPT}]
+    return [{"role": m["role"], "content": deidentify(m["content"], patient)} for m in msgs]
+
+
+def parse_brief(text: str, patient: dict) -> tuple:
+    """(lines, None) when the reply has the asked shape and only uses numbers it was given, else (None, reason)."""
+    rows = [r for r in (text or "").splitlines() if r.strip()]
+    if len(rows) != 3:
+        return None, f"{len(rows)} lines instead of 3"
+    lines = []
+    for want, row in zip(BRIEF_LABELS, rows):
+        m = _BRIEF_LINE.match(row)
+        if not m or (m.group(1) or want).lower() != want.lower():
+            return None, f"line '{want}' missing"
+        body, _ = evidence.verify_citations(m.group(2).strip())
+        tags = []
+        for b in re.findall(r"\[([^\[\]]+)\]", body):
+            tags += [x for x in evidence.ALLOWED_TAGS if x[1:-1] in b and x not in tags]
+        plain = re.sub(r"\s*\[[^\[\]]*\]", "", body).replace("**", "")
+        # display only: 84.0 -> 84, >= -> ≥, no "(Hypothetical model risk ...)" note (the report shows that value),
+        # and no commas left behind by the removed tags
+        plain = re.sub(r"(?<![\d.])(\d+)\.0(?!\d)", r"\1", plain).replace(">=", "≥").replace("<=", "≤")
+        plain = re.sub(r"\s*\((?:Hypothetical model risk[^)]*|[\s,;]*)\)", "", plain)
+        plain = re.sub(r"(?:\s*[,;])+\s*(?=[.]|$)", "", re.sub(r"\s*([,;])(?:\s*[,;])+", r"\1", re.sub(r"\s+([.,;])", r"\1", plain))).strip()
+        if not plain or len(plain.split()) > BRIEF_MAX_WORDS:
+            return None, f"line '{want}' is empty or too long"
+        lines.append({"label": want, "text": plain, "tags": [t[1:-1] for t in sorted(tags)]})
+    given = {float(x) for x in _BRIEF_NUM.findall(_llm_context(patient))}
+    bad = [x for ln in lines for x in _BRIEF_NUM.findall(ln["text"]) if float(x) not in given and x != "2"]  # "SpO2"
+    if bad:
+        return None, f"numbers not in the patient data: {', '.join(bad)}"
+    if patient["ml"]["label"].lower() not in lines[1]["text"].lower() or "%" in lines[1]["text"]:
+        return None, "AI model line does not state the predicted class only"
+    label = guideline_check(patient["vitals"])["label"]
+    if label != "Normal" and re.search(r"\ball\b.*\bin range\b", lines[0]["text"], re.I):
+        return None, "Now line says all readings are in range"
+    says_no = bool(re.search(r"\bnot\b|n't\b|\bdiffer|\bdisagree|\bmismatch", lines[1]["text"], re.I))
+    if says_no != (label != patient["ml"]["label"]):
+        return None, "AI model line is wrong about the guideline check"
+    return lines, None
+
+
+def brief_template(patient: dict, view: dict) -> List[dict]:
+    """Fixed wording, no LLM. Shown while the LLM text is pending or when it was rejected."""
+    v, g, ml = patient["vitals"], view["guideline"], patient["ml"]
+    val = {"BP": f"BP {num(v['sbp'])}/{num(v['dbp'])}", "HR": f"HR {num(v['hr'])}", "SpO2": f"SpO2 {num(v['spo2'])}%",
+           "Temp": f"Temp {num(v['temp'])}", "MAP": f"MAP {patient['map']}", "PP": f"pulse pressure {num(patient['pp'])}"}
+    tier = {"Critical": "critical", "Warning": "warning"}.get(g["label"])
+    named = [val[k] for k in DISPLAY_VITALS if tier and g["vitals"][k]["tier"] == tier]
+    now = (f"{_and(named)} {'is' if len(named) == 1 else 'are'} "
+           + ("past critical limits." if tier == "critical" else "outside the normal range.")) if named else "All readings are in range."
+    fits = (f"It does not fit the guideline check, which says {g['label']}." if view["differs"] else "It fits the guideline check.")
+    first = view["targets"][:2]
+    return [{"label": "Now", "text": now[0].upper() + now[1:], "tags": []},
+            {"label": "AI model", "text": f"It says {ml['label']}. {fits}", "tags": []},
+            {"label": "First step", "text": ". ".join(t["text"] for t in first) + ".", "tags": []}]
+
+
+def _start_brief(patient: dict, key: tuple) -> None:
+    def worker():
+        try:
+            text = llm_client.chat(build_brief_messages(patient), max_tokens=350, timeout=25)
+            lines, why = parse_brief(text, patient)
+            if lines:
+                _brief_cache[key] = {"lines": lines, "at": datetime.now(timezone.utc).isoformat(), "raw": text}
+            else:
+                print(f"[llm] brief rejected ({why})")
+        except llm_client.LLMError as e:
+            print(f"[llm] brief failed: {e}")
+            _last_failure[0], _last_failure[1] = time.time(), str(e)[:120]
+            with _cache_lock:
+                _brief_tries[key] -= 1  # no reply at all (e.g. rate limit): try again after the 60 s pause
+        finally:
+            with _cache_lock:
+                _brief_inflight.discard(key)
+
+    with _cache_lock:
+        if key in _brief_inflight or key in _brief_cache:
+            return
+        _brief_inflight.add(key)
+        _brief_tries[key] = _brief_tries.get(key, 0) + 1
+    threading.Thread(target=worker, daemon=True).start()
+
+
+def brief_view(patient: dict, view: dict, start: bool) -> dict:
+    """Never waits for the LLM. "source" is "llm:<model>" or "template"; "pending" = worth polling again."""
+    key = _summary_key(patient)
+    hit = _brief_cache.get(key)
+    if hit:
+        return {"lines": hit["lines"], "source": f"llm:{llm_client.model_name()}", "writtenAt": hit["at"], "pending": False}
+    usable = start and llm_client.is_configured()
+    if usable and _brief_tries.get(key, 0) < BRIEF_MAX_TRIES and time.time() - _last_failure[0] >= 60:
+        _start_brief(patient, key)
+    pending = usable and (key in _brief_inflight or _brief_tries.get(key, 0) < BRIEF_MAX_TRIES)
+    return {"lines": brief_template(patient, view), "source": "template", "writtenAt": None, "pending": pending}

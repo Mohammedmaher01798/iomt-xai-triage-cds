@@ -69,6 +69,55 @@ INITIAL_PATIENTS = [
 ]
 
 
+# Four more synthetic beds for the v2 screens (UI demo only; never in training, evaluation or reported results).
+DEMO_BEDS = [
+    {
+        "id": "PT-8802",
+        "scenario_id": "SYN-FEVER",
+        "initials": "SI",
+        "name": "Salma Ibrahim",
+        "age": 72,
+        "gender": "Female",
+        "bed": "General Ward Bed 21",
+        "vitals": {"sbp": 120, "dbp": 78, "hr": 104, "spo2": 95, "temp": 38.4},
+        "default_vitals": {"sbp": 120, "dbp": 78, "hr": 104, "spo2": 95, "temp": 38.4},
+    },
+    {
+        "id": "PT-8811",
+        "scenario_id": "SYN-NOSIGNAL",
+        "initials": "YN",
+        "name": "Youssef Nabil",
+        "age": 52,
+        "gender": "Male",
+        "bed": "Telemetry Ward Bed 09",
+        "vitals": {"sbp": 122, "dbp": 78, "hr": 76, "spo2": 97, "temp": 36.7},
+        "default_vitals": {"sbp": 122, "dbp": 78, "hr": 76, "spo2": 97, "temp": 36.7},
+    },
+    {
+        "id": "PT-8823",
+        "scenario_id": "SYN-STABLE-2",
+        "initials": "AS",
+        "name": "Adham Samir",
+        "age": 67,
+        "gender": "Male",
+        "bed": "General Ward Bed 23",
+        "vitals": {"sbp": 128, "dbp": 80, "hr": 78, "spo2": 96, "temp": 36.6},
+        "default_vitals": {"sbp": 128, "dbp": 80, "hr": 78, "spo2": 96, "temp": 36.6},
+    },
+    {
+        "id": "PT-8836",
+        "scenario_id": "SYN-STABLE-3",
+        "initials": "HM",
+        "name": "Hana Mostafa",
+        "age": 39,
+        "gender": "Female",
+        "bed": "Cardiac Ward Bed 14",
+        "vitals": {"sbp": 122, "dbp": 80, "hr": 70, "spo2": 98, "temp": 36.7},
+        "default_vitals": {"sbp": 122, "dbp": 80, "hr": 70, "spo2": 98, "temp": 36.7},
+    },
+]
+
+
 def seed_database():
     """Create indexes and seed initial doctors and patients if empty."""
     doctors_col.create_index("email", unique=True)
@@ -99,6 +148,10 @@ def seed_database():
 
     if patients_col.count_documents({}) == 0:
         patients_col.insert_many(INITIAL_PATIENTS)
+
+    # Idempotent: add the v2 demo beds to older databases too. Existing patients are never modified here.
+    for p in DEMO_BEDS:
+        patients_col.update_one({"id": p["id"]}, {"$setOnInsert": p}, upsert=True)
 
     # Idempotent: tag the seeded demo beds with their synthetic scenario id (also for older databases).
     for p in INITIAL_PATIENTS:
